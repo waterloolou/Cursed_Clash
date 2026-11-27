@@ -7,6 +7,7 @@ const steps = [
   ['Q1 smoke',            'smoke.js', []],
   ['Q6 wiki numbers',     'wikinums.js', []],
   ['N  features',         'features.js', []],
+  ['N  Nov 27 content',   'content.js', []],
   ['Q4 menus',            'ui.js', []],
   ['B8 replay',           'replay.js', [quick ? '12' : '40']],
   ['Q5 online',           'net.js', [quick ? '2' : '5']],

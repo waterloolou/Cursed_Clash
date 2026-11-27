@@ -69,6 +69,14 @@ const { open } = require('./harness.js');
     __setup('uro'); p2.x = p1.x + 700; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; const h1 = p2.hp; tap('ult'); step(26); p2.vy = -12; p2.y -= 4; p2.onGround = false; p2.state = S.AIR; step(10); return {g, a: h1 - p2.hp}; });
   ok(r.g >= 15, 'U5 Inverted Sky hits across the map (' + r.g + ')'); ok(r.a > r.g, 'U5 harder in the air (' + r.a + ' vs ' + r.g + ')');
 
+  // ── Ikebukuro Rooftops ──
+  r = await run(() => { const i = MAPS.findIndex(m => /IKEBUKURO ROOFTOPS/.test(m.name)); if(i < 0) return {i};
+    __setup('yuji', 'sukuna', i); const g1 = p1.y + PH, g2 = p2.y + PH; step(120);
+    return {i, inPool: mapChoices().includes(i), roof1: p1.onGround && p1.y + PH < IKB.GND - 200, roof2: p2.onGround && p2.y + PH < IKB.GND - 200, bg: !!getMapBG(i)}; });
+  ok(r.i === 6 && r.inPool, 'M1 Ikebukuro Rooftops is a stage you can pick'); ok(r.roof1 && r.roof2, 'M1 both spawns stand on rooftops'); ok(r.bg, 'M1 the stage paints');
+  r = await pg.evaluate(() => window.__cpuArena('uro', 'reggie', {map:6, seed:7, maxMs:60000}));
+  ok(r && r.dmgA + r.dmgB > 60 && !r.errs.length, 'M2 CPUs find each other across the rooftops (dmg ' + r.dmgA + '/' + r.dmgB + ', ' + r.closePct + '% close)');
+
   console.log(bad ? `CONTENT FAILED: ${bad} of ${n}` : `CONTENT OK (${n} checks)`);
   for(const e of errs.slice(0, 5)) console.log(e);
   await b.close(); process.exit(bad || errs.length ? 1 : 0); })();
