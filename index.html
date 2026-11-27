@@ -8877,6 +8877,7 @@ class Player {
     if(this.dropT>0) this.dropT-=dt;
     const dk = this.isPuppet ? null : this.ctrl.down;
     if(dk && keys[dk] && this.onGround && [S.IDLE,S.WALK].includes(this.state) && !(this.pbChargeTime>0)) this.dropT=220;
+    else if(dk && keys[dk] && !this.onGround && this.state===S.AIR && (this.vy||0) > 0) this.dropT = Math.max(this.dropT||0, 60);   // Nov 27: holding down while falling passes through one-way platforms
     if(this.iframes > 0) this.iframes = Math.max(0, this.iframes - dt);
     this._evasiveTick(dt);
     if(this.state===S.STUN || this.state===S.RAGD || this.state===S.SLAM || this.state===S.FRAMED) this._cbLast = terClock;
@@ -8891,6 +8892,9 @@ class Player {
       if((this._tpN||0)!==tp0){ if(terSolid(this.x, this.y+0.5, PW, PH-1)) this._unstick(); }   // teleported: already placed cleanly
       else if(this._moveTerrain(px,py)) this.onGround=true;
     }
+    // Nov 27 (navigation): coyote time (a jump still works ~90 ms after running off a ledge), jump buffer, wall-jump window
+    if(this.onGround){ this._coyT = 90; this._wjN = 0; this._wallT = 0; } else if(this._coyT>0) this._coyT -= dt;
+    if(this._jbT>0) this._jbT -= dt; if(this._wallT>0) this._wallT -= dt; if(this._wjLock>0) this._wjLock -= dt;
 
   }
 
@@ -8909,6 +8913,11 @@ class Player {
         for(let k=8;k<=PW+36;k+=4){ const tx = this.x+md*k;
           if(tx>10 && tx<W-PW-10 && !terSolid(tx, py+0.5, PW, PH-1)){ this.x = tx; stepped = true; addParts(this.x+PW/2-md*PW, py+PH/2, '#9aa8b8', 8, 3); break; } }
       }
+      // Nov 27 (navigation): in the air, a ledge just above your feet is climbed instead of bumped into (mantle up to 30 px)
+      if(!stepped && !this.onGround && (this.vy||0) > -6 && [S.AIR,S.WALK,S.IDLE].includes(this.state)){
+        for(let k=2;k<=30;k+=2){ if(!terSolid(this.x, py-k+0.5, PW, PH-1)){ py-=k; this.y-=k; if(this.vy>0) this.vy=0; stepped=true; this._mantleT = terClock; break; } }
+      }
+      if(!stepped && !this.onGround){ this._wallDir = Math.sign(this.x-px) || this._wallDir; this._wallT = 140; }   // touching a wall in the air: a wall jump is possible for a moment
       if(!stepped){
         const dir=Math.sign(px-this.x);
         let nx=this.x;
@@ -9659,10 +9668,24 @@ class Player {
         } else {
           const mv = this._moveStats();
           const chargeSlow = (this.type==='yuji' && this.pbChargeTime>0) ? 0.4 : 1;
-          if(keys[c.left]){this.vx=-SPD*mv.spd*chargeSlow;this.facing=-1;}
+          if(this._wjLock>0){ /* just kicked off a wall: keep the push for a moment */ }
+          else if(keys[c.left]){this.vx=-SPD*mv.spd*chargeSlow;this.facing=-1;}
           else if(keys[c.right]){this.vx=SPD*mv.spd*chargeSlow;this.facing=1;}
           else if(!this._cmbFollow(mv)){this.vx*=.7; if(Math.abs(this.vx)<.15) this.vx=0;}
-          if(jmpEdge&&this.onGround&&!(this.type==='yuji'&&this.pbChargeTime>0)){this.vy=JUMP_V*mv.jmp;this.onGround=false;this.jmpDown=true; if(!this.isPuppet) snd('jump', this.x);}
+          // Nov 27 (navigation): a jump pressed just before landing still happens (buffer), and one just after running off a ledge too (coyote)
+          if(jmpEdge && !this.onGround && !(this._coyT>0)) this._jbT = 120;
+          const canGJ = this.onGround || (this._coyT>0 && (this.vy||0) >= 0), wantJ = jmpEdge || (this._jbT>0 && keys[c.jmp] && this.onGround);
+          if(wantJ&&canGJ&&!(this.type==='yuji'&&this.pbChargeTime>0)){this.vy=JUMP_V*mv.jmp;this.onGround=false;this.jmpDown=true;this._coyT=0;this._jbT=0; if(!this.isPuppet) snd('jump', this.x);}
+          else if(jmpEdge && !this.onGround && this._wallT>0 && (this._wjN||0) < 3 && !this.isPuppet && this.type!=='mechamaru'){
+            // wall jump: kick off the wall you're touching, up and away from it
+            this._wjN = (this._wjN||0) + 1; this._wallT = 0; this.vy = JUMP_V*0.92*mv.jmp; this.vx = -this._wallDir*SPD*1.5*mv.spd; this.facing = -this._wallDir; this._wjLock = 170; this.jmpDown = true;
+            addParts(this.x+PW/2 + this._wallDir*PW/2, this.y+PH*0.6, '#d8d4cc', 6, 2.5); if(!this.isPuppet) snd('jump', this.x);
+          }
+          else if(jmpEdge && this.type==='uro' && !this.djUsed && !this.onGround && !this.isPuppet){
+            // Uro — Sky Step: she treats the sky as a floor and jumps off it once in the air
+            this.djUsed=true; this.vy=JUMP_V*0.9*mv.jmp; this.jmpDown=true; snd('jump', this.x);
+            addRing(this.x+PW/2, this.y+PH, '#9ad8ff', 40); addParts(this.x+PW/2, this.y+PH, '#d8f0ff', 10, 3);
+          }
           else if(jmpEdge && isYutaP(this) && this.rikaOnT>0 && this.rk && this.rk.mode==='sup' && !this.rikaThrowUsed && !(this.rk.jumpCd>0) && !this.isPuppet){
             // Rika catches Yuta and hurls him into the air
             this.rikaThrowUsed = true; this.rk.jumpCd = RIKA_JUMP_CD; this.rk.x = this.x+PW/2; this.rk.y = this.y+PH+20; this.vy = JUMP_V*1.9; this.jmpDown = true; addRing(this.x+PW/2, this.y+PH, '#cc88ff', 50); snd('jump', this.x); addSpeech(this.x+PW/2, this.y-24, 'RIKA, THROW!', '#cc88ff', 700);
