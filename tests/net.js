@@ -5,7 +5,7 @@
 //   node net.js [matchups=5] [--loss=15]
 const http = require('http'), fs = require('fs'), path = require('path'); const H = require('./harness.js');
 const N = +(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 5), LOSS = +((process.argv.find(a => a.startsWith('--loss=')) || '').split('=')[1] || 0);
-const PAIRS = [['gojo','geto'],['mechamaru','megumi'],['dagon','hanami'],['toji','yuta'],['sukuna','mahito'],['jogo','choso'],['todo','naoya'],['yuki','hakari']];
+const PAIRS = [['reggie','uro'],['gojo','geto'],['mechamaru','megumi'],['dagon','hanami'],['toji','yuta'],['sukuna','mahito'],['jogo','choso'],['todo','naoya'],['yuki','hakari']];
 (async () => {
   const { ExpressPeerServer } = require('peer'), express = require('express'); const app = express(), ps = http.createServer(app).listen(9311, '127.0.0.1'); app.use('/', ExpressPeerServer(ps, {path: '/'}));   // (bound to IPv4: some sandboxes have no IPv6)
   const root = path.dirname(H.GAME); const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/' + path.basename(H.GAME)));
@@ -26,7 +26,7 @@ const PAIRS = [['gojo','geto'],['mechamaru','megumi'],['dagon','hanami'],['toji'
     o.arr = {}; for(const k in SYNC_ARR) if(SYNC_ARR[k].length) o.arr[k] = enc(SYNC_ARR[k]);
     let h = 0; for(let i = 0; i < terCur.length; i++) h = (h * 31 + terCur[i]) | 0; o.ter = h; o.dom = activeDomain ? activeDomain.type : null; return o; };
   const keys = ['KeyA','KeyD','KeyW','KeyJ','KeyK','KeyL','KeyU','KeyI','KeyC','KeyP','KeyV','KeyS']; let seed = 99; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  for(let i = 0; i < N; i++){ const [a, o] = PAIRS[i % PAIRS.length], map = [0, 1, 2, 4, 5][i % 5];
+  for(let i = 0; i < N; i++){ const [a, o] = PAIRS[i % PAIRS.length], map = [6, 0, 1, 2, 4, 5][i % 6];
     await Hp.evaluate(([a, o, map]) => { p1CharIdx = CHARACTERS.findIndex(x => x.type===a); p2CharIdx = CHARACTERS.findIndex(x => x.type===o); mapIdx = map; gameMode = 'normal'; charBans = {1:null, 2:null};
       p1Confirmed = true; p2Confirmed = true; window._bothConfirmedTimer = 1190; paused = false; phase = 'charSelect'; }, [a, o, map]);
     await Hp.waitForFunction(() => phase==='fight', null, {timeout: 15000}).catch(() => {});
@@ -52,7 +52,7 @@ const PAIRS = [['gojo','geto'],['mechamaru','megumi'],['dagon','hanami'],['toji'
   // F2 / F4 online: both meters show a real ping and the link type; a finished match gives both screens the same results table
   { const [hm, gm] = [await Hp.evaluate(() => meterText()), await Gp.evaluate(() => meterText())];
     for(const [who, m] of [['host', hm], ['joiner', gm]]) if(!/PING [1-9]\d* ms · (DIRECT|RELAY|CLOUDFLARE|BACKUP RELAY)/.test(m)) fail(`${who} meter shows no ping / link: ${m}`);
-    await Hp.evaluate(() => { paused = false; p2lives = 1; p2.hp = 0; }); await Hp.waitForFunction(() => phase==='end', null, {timeout: 15000}).catch(() => {}); await Gp.waitForTimeout(1500);
+    await Hp.evaluate(() => { paused = false; p2lives = 1; p2.hp = 0; }); await Hp.waitForFunction(() => phase==='end', null, {timeout: 15000}).catch(() => {}); await Gp.waitForFunction(() => phase==='end' && typeof MST!=='undefined' && MST.pub, null, {timeout: 8000}).catch(() => {}); await Gp.waitForTimeout(300);   // with dropped snapshots the joiner can be a few hundred ms behind
     const [hr, gr] = [await Hp.evaluate(() => JSON.stringify(mstPub())), await Gp.evaluate(() => phase==='end' && typeof MST!=='undefined' ? JSON.stringify(MST.pub || null) : 'joiner not on the results screen')];
     if(!gr || gr==='null' || JSON.stringify(JSON.parse(hr))!==JSON.stringify(JSON.parse(gr.startsWith('{') ? gr : '{}'))) fail(`results differ — host ${hr} joiner ${gr}`); }
   if(errs.H.length || errs.G.length) fail('errors — host: ' + errs.H.slice(0, 3).join(' | ') + ' — joiner: ' + errs.G.slice(0, 3).join(' | '));

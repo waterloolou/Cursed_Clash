@@ -21,7 +21,8 @@
     const me = n===1 ? p1 : p2, op = n===1 ? p2 : p1, st = sides[n];
     if(!me || !op || me.state===S.DEAD){ st.prev = {}; return {}; }
     st.f++; const m = st.mem;
-    m.cfg = Object.assign(m.cfg || {}, {bf:L.bf, noBlock: Math.random() > L.block, abGap:L.abGap, noMO:!L.mo});
+    if(!(terClock - (m.blkT||-1e9) < 600) || terClock < (m.blkT||0)){ m.blkT = terClock; m.noBlk = Math.random() > L.block; }   // same as the game's cpuHeld (Nov 27)
+    m.cfg = Object.assign(m.cfg || {}, {bf:L.bf, noBlock: !!m.noBlk, abGap:L.abGap, noMO:!L.mo});
     const urgent = (me.bfEvt && !me.bfEvt.res) || (me.state===S.MAHICURSE && me.mcPh==='ring');
     if(st.f % L.every !== 0 && !urgent) return Object.assign({}, st.hold || {});
     const obs = {t:terClock, rules: olOn() ? 'online' : 'classic', me:cpuPub(me, n===1 ? p1lives : p2lives, op), opp:cpuPub(op, n===1 ? p2lives : p1lives, me),

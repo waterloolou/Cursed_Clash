@@ -3956,7 +3956,7 @@ function drawHanamiBody(pl){
 //  lingOut / lingIn: only damage from things that keep going on their own (shikigami, projectiles, walls, entities),
 //  i.e. hits that land while the attacker is not in a move or a domain
 const BAL = {
-  out:    {choso:1.228, dagon:1.10, geto:0.775, gojo:1.308, hakari:0.741, hanami:0.80, higuruma:1.336, jogo:1.182, mahito:0.952, mechamaru:1.15, megumi:0.836, meimei:1.008, naoya:1.06, ryu:0.941, sukuna:1.042, takaba:1.153, todo:0.914, toji:0.93, yuji:1.672, yuki:1.62, yuta:1.17},
+  out:    {choso:1.228, dagon:1.10, geto:0.775, gojo:1.308, hakari:0.741, hanami:0.80, higuruma:1.336, jogo:1.182, mahito:0.952, mechamaru:1.15, megumi:0.836, meimei:1.008, naoya:1.06, ryu:0.941, reggie:1.27, uro:1.24, sukuna:1.042, takaba:1.153, todo:0.914, toji:0.93, yuji:1.672, yuki:1.62, yuta:1.17},
   in:     {dagon:0.85, geto:1.03, higuruma:0.92, mahito:1.12, yuji:0.9},   // Nov 17: Geto takes 8% more (his damage cut barely moved him), Mahito 1.25 → 1.2
   lingOut:{megumi:0.8},
   lingIn: {todo:0.85},
@@ -18369,7 +18369,8 @@ function regWallTick(s, dt){   // the wall: projectiles from the other side end 
     for(let j=arr.length-1;j>=0;j--){ const q = arr[j]; if(!q || q===s || typeof q.x!=='number' || typeof q.y!=='number') continue; const ow = q.owner || q.o; if(!ow || ow===s.owner) continue;
       if(arr===olShots && /^(regwall|regdrop|web|orbfx|streak|spot|thorn|shark|meteor|urosky)$/.test(q.kind||'')) continue;
       if(q.x < x0-8 || q.x > x1+8 || q.y < y0 || q.y > y1) continue;
-      arr.splice(j,1); addParts(q.x, q.y, '#d8d0c0', 8, 3); snd('block', s.x); } }
+      if(arr===olShots){ q.dmg = 0; q.life = -1; q.x = -9999; } else arr.splice(j,1);   // olShots is being walked right now: mark it, don't splice it
+      addParts(q.x, q.y, '#d8d0c0', 8, 3); snd('block', s.x); } }
   for(const d of olFoes(s.owner)){ const b = d.bodyBox(); if(b.x < x1 && b.x+b.w > x0 && b.y < y1 && b.y+b.h > y0){ const side = (b.x+b.w/2 < s.x) ? -1 : 1; d.x = side < 0 ? x0 - PW - 1 : x1 + 1; if(Math.sign(d.vx)===-side) d.vx = 0; } }
 }
 function drawReggieBody(pl){
@@ -21112,7 +21113,7 @@ function drawMapHaz(){
 const CPU = { on:false, lvl:'normal', mem:{}, prev:{}, f:0 };
 const CPU_LEVELS = {
   easy:   {every:3, drop:0.4, block:0.35, bf:0.25, mo:false, abGap:1800, label:'EASY'},
-  normal: {every:2, drop:0.15, block:0.8, bf:0.55, mo:true, abGap:1100, label:'NORMAL'},
+  normal: {every:2, drop:0.15, block:0.6, bf:0.55, mo:true, abGap:1100, label:'NORMAL'},
   hard:   {every:1, drop:0, block:1, bf:0.9, mo:true, abGap:650, label:'HARD'},
 };
 function cpuSpecial(p){ let best = null; for(const [f, c] of TRAIN_METERS){ if(f==='domainCharge' || typeof p[f]!=='number') continue; let req = 0; try{ req = eval(c); }catch(e){} if(req>0) best = Math.max(best||0, Math.min(1, p[f]/req)); } return best; }
@@ -21146,7 +21147,10 @@ function cpuHeld(){
   const me = p2, op = p1, L = CPU_LEVELS[CPU.lvl] || CPU_LEVELS.normal, out = {};
   if(phase!=='fight' || paused || !me || !op || me.state===S.DEAD) { CPU.prev = {}; return out; }
   CPU.f++;
-  const m = CPU.mem; m.cfg = Object.assign(m.cfg || {}, {bf: L.bf, noBlock: Math.random() > L.block, abGap: L.abGap, noMO: !L.mo});
+  const m = CPU.mem; // Nov 27 (B7): whether it guards is decided once per 0.6s, not re-rolled every frame (a per-frame roll meant even Easy was nearly always
+  // guarding, so Normal and Hard played the same) — Normal now really misses a fifth of its blocks and Easy most of them
+  if(!(terClock - (m.blkT||-1e9) < 600) || terClock < (m.blkT||0)){ m.blkT = terClock; m.noBlk = Math.random() > L.block; }
+  m.cfg = Object.assign(m.cfg || {}, {bf: L.bf, noBlock: !!m.noBlk, abGap: L.abGap, noMO: !L.mo});
   // think every N frames; ring answers are always on time-critical frames, so those skip the throttle
   const urgent = (me.bfEvt && !me.bfEvt.res) || (me.state===S.MAHICURSE && me.mcPh==='ring');
   if(CPU.f % L.every !== 0 && !urgent){ return Object.assign({}, CPU.hold || {}); }
