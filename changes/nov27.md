@@ -51,3 +51,26 @@ Branch `gates`. Each entry says how to undo it.
 - CPU guard decision lasts 0.6s instead of re-rolling every frame; Normal blocks 60% (was 0.8). Hard beats Normal 62%, Normal beats Easy 88% (B7 now passes).
 - CPU climbs shafts and pits with wall jumps when it has no route (`approach`, `x_.wall`). Rooftop landings added in the two narrow gaps. Rooftop time-outs dropped from 4.0% to 2.8%; across all stages about 1%.
 - Undo: restore the old `BAL.out` values, `CPU_LEVELS.normal.block`, and the `noBlk` lines in `cpuHeld` and `tests/arena.js`.
+
+## Accuracy pass (Nov 27, later)
+Checked every fighter's move names, effects and looks against chapter and episode summaries (JJK wiki and others).
+- **Uro** reworked to match the manga:
+  - Q is now **Thin Ice Breaker**, her real signature move. She hits the sky's surface around the target, which cracks and then shatters: 7 + launch after 0.42s, targeted at the nearest foe within 560px (`uroTib`, olShot kind `urotib`).
+  - E is renamed **Sky Glide** (same lunge) and R **Sky Distortion** (same reflect; she sent Ryu's Granite Blast back in the manga).
+  - F is renamed **Shattered Sky** and marked in the wiki as game-original: her domain is never named in the manga.
+  - Max Output 1 is now **Thin Ice Breaker: Chain**.
+  - Looks: long pink hair held straight up as if upside-down, black sclera and pink irises, a choker and a hoop earring. Her technique blurs her body instead of clothes, drawn as a shimmer. Her colour is now pink.
+- **Reggie** reworked to match the manga:
+  - Technique name corrected to **Contractual Re-Creation**. Q is a **Truck** (he crashed two trucks into Megumi's gym) and E **Kitchen Knives**.
+  - R is a **Net** (2 receipts: snares 1.3s and catches projectiles), replacing the invented wall.
+  - F **Car Drop**: falling cars and trucks only (he dropped three cars on Megumi).
+  - Max Output: **Two-Night Inn Stay** (2 receipts, heals 12 over 3s; how he recovered in the fight) and **Combat Knives**.
+  - Weakness to water: soaked receipts don't work (`regSoaked`). Anti-domain: **Hollow Wicker Basket**.
+  - Looks: a receipt jacket, stubble and the arm tattoo.
+- **Renames:**
+  - Yuji's "Modulo" → **Awakened**. Modulo is the title of the sequel manga, not his form; the Shinjuku kit has no canon name, and the wiki says so. Enchain stays: it is canon.
+  - Megumi's "Bottomless Well" → **Toad**, and the toads lose their wings.
+  - Mechamaru: "Drill Drive" → **Ultra Spin**, "Jet Flight" → **Boost On**, ultimate → **Ultimate Mechamaru: Mode Absolute**. Pigeon Viola and Ultra Cannon were already canon.
+  - Todo's "Unlimited Boogie" → **Vibraslap**, his prosthetic hand that triggers Boogie Woogie without a clap.
+- **Balance after the rework** (172-match focused runs): Uro 1.24 → 1.05 damage out, Reggie 1.27 → 1.42. They come out at Uro 52% (target 50) and Reggie 50% (target 46).
+- **Undo:** revert the commit "Accuracy pass".

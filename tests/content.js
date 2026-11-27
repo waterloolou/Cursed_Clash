@@ -50,24 +50,27 @@ const { open } = require('./harness.js');
     __setup('reggie'); p2.x = p1.x + 900; p1.regRc = 0; step(Math.round(2.6*60)); const rc = p1.regRc;
     return {car, kn, rc}; });
   ok(r.car >= 9, 'R1 the car hits along the ground (' + r.car + ')'); ok(r.kn >= 6, 'R2 the knives hit (' + r.kn + ')'); ok(r.rc === 1, 'R3 a receipt every 2.5s (' + r.rc + ')');
-  r = await run(() => { __setup('reggie', 'yuji'); p1.facing = 1; p2.x = p1.x + 400; p2.facing = -1; p1.regRc = 3; tap('ab3'); step(10);
-    const used = p1.regRc===0 && olShots.some(s => s.kind==='regwall');
-    olShot(p2, {kind:'ball', x:p2.x, y:p1.y+PH*0.5, vx:-12, vy:0, r:6, life:2000, dmg:7}); const h0 = p1.hp; step(60); return {used, blocked: p1.hp===h0}; });
-  ok(r.used, 'R4 Receipt Wall spends 3 receipts and rises'); ok(r.blocked, 'R4 the wall stops an enemy projectile');
+  r = await run(() => { __setup('reggie', 'yuji', 3); p1.facing = 1; p2.x = p1.x + 150; p1.regRc = 3; const h0 = p2.hp; tap('ab3'); step(24);
+    const snared = p2.state===S.STUN && p2.hp < h0, used = p1.regRc===1;
+    __setup('reggie', 'yuji', 3); p1.facing = 1; p2.x = p1.x + 600; p1.regRc = 2; tap('ab3'); step(2);
+    const q = olShot(p2, {kind:'ball', x:p1.x + 110, y:p1.y + PH*0.35 - 4, vx:-8, vy:0, r:6, life:2000, dmg:7}); const hp1 = p1.hp; step(40);
+    __setup('reggie', 'dagon', 3); p1.dagonSoakT = 3000; p1.regRc = 6; tap('ab3'); const soaked = p1.regRc===6;
+    return {snared, used, caught: q.dmg===0 || p1.hp===hp1, soaked}; });
+  ok(r.snared && r.used, 'R4 the net (2 receipts) snares the foe'); ok(r.caught, 'R4 the net catches an enemy projectile'); ok(r.soaked, 'R6 soaked receipts do nothing (his weakness to water)');
   r = await run(() => { __setup('reggie'); p2.x = p1.x + 300; p1.regRc = 4; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; const h0 = p2.hp; tap('ult'); const n = olShots.filter(s => s.kind==='regdrop').length; step(150); return {n, dmg: h0 - p2.hp, rc: p1.regRc}; });
-  ok(r.n === 8, 'R5 Receipt Storm drops 4 + 1 per receipt (' + r.n + ')'); ok(r.dmg >= 8, 'R5 the storm hits (' + r.dmg + ')'); ok(r.rc === 0, 'R5 it spends the receipts');
+  ok(r.n === 8, 'R5 Car Drop drops 4 + 1 per receipt (' + r.n + ')'); ok(r.dmg >= 8, 'R5 the storm hits (' + r.dmg + ')'); ok(r.rc === 0, 'R5 it spends the receipts');
   // ── Uro Takako ──
   r = await run(() => { __setup('uro'); p2.x = p1.x + 600; step(2); tap('jump'); step(14); const y1 = p1.y; tap('jump'); const vy = p1.vy; step(4); tap('jump'); const vy3 = p1.vy; return {vy, vy3, used: p1.djUsed}; });
   ok(r.vy < -8 && r.used, 'U1 Sky Step: a second jump in the air (' + r.vy.toFixed(1) + ')'); ok(r.vy3 > -8, 'U1 only one extra jump');
   r = await run(() => { __setup('uro'); p1.facing = 1; p2.x = p1.x + 200; const h0 = p2.hp; tap('ab1'); step(50); const wave = h0 - p2.hp;
     __setup('uro'); p1.facing = 1; p2.x = p1.x + 150; const h1 = p2.hp; tap('ab2'); step(40); return {wave, brk: h1 - p2.hp}; });
-  ok(r.wave >= 7, 'U2 Sky Wave hits (' + r.wave + ')'); ok(r.brk >= 8, 'U3 Thin Ice Breaker hits (' + r.brk + ')');
+  ok(r.wave >= 7, 'U2 Thin Ice Breaker hits (' + r.wave + ')'); ok(r.brk >= 8, 'U3 Sky Glide hits (' + r.brk + ')');
   r = await run(() => { __setup('uro', 'yuji', 3); p1.facing = 1; p2.x = p1.x + 300; p1.uroCharge = URO_MIR_REQ; tap('ab3'); step(2);
     const q = olShot(p2, {kind:'ball', x:p1.x + 120, y:p1.y+PH*0.5, vx:-10, vy:0, r:6, life:2000, dmg:7}); const h0 = p1.hp, o0 = p2.hp; step(50); return {mine: q.owner===p1, safe: p1.hp===h0, back: o0 - p2.hp}; });
-  ok(r.mine && r.safe, 'U4 Sky Mirror sends a projectile back'); ok(r.back > 0, 'U4 the reflected shot hits its owner (' + r.back + ')');
+  ok(r.mine && r.safe, 'U4 Sky Distortion sends a projectile back'); ok(r.back > 0, 'U4 the reflected shot hits its owner (' + r.back + ')');
   r = await run(() => { __setup('uro'); p2.x = p1.x + 700; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; const h0 = p2.hp; tap('ult'); step(60); const g = h0 - p2.hp;
     __setup('uro'); p2.x = p1.x + 700; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; const h1 = p2.hp; tap('ult'); step(26); p2.vy = -12; p2.y -= 4; p2.onGround = false; p2.state = S.AIR; step(10); return {g, a: h1 - p2.hp}; });
-  ok(r.g >= 15, 'U5 Inverted Sky hits across the map (' + r.g + ')'); ok(r.a > r.g, 'U5 harder in the air (' + r.a + ' vs ' + r.g + ')');
+  ok(r.g >= 15, 'U5 Shattered Sky hits across the map (' + r.g + ')'); ok(r.a > r.g, 'U5 harder in the air (' + r.a + ' vs ' + r.g + ')');
 
   // ── Ikebukuro Rooftops ──
   r = await run(() => { const i = MAPS.findIndex(m => /IKEBUKURO ROOFTOPS/.test(m.name)); if(i < 0) return {i};
