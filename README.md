@@ -22,7 +22,16 @@ That's it. Everything is in that one file.
 - **🎲 Random**: pick the die on the character select screen to get a random fighter (never a banned one).
 - **🧪 Training (solo)** — just you, to test any character against a target that stands still and can't die. Includes the **Training Room**, a flat map with distance markers that only appears in training. Number keys: **1** infinite meters · **2** infinite cursed energy · **3** reset · **4** next fighter · **5** online vs classic combat · **0** hide the bar. Shows your combo damage live. No XP.
 
-## Latest: quality gates update (Nov 16, v1.9)
+## Latest: Reggie, Uro, three items, Ikebukuro Rooftops (Nov 27, v2.0)
+Full log with revert notes: [`changes/nov27.md`](changes/nov27.md).
+- **New fighter: Reggie Star** (zoner). Earns a **receipt** every 2.5s (up to 6). **Q** a car that drives along the ground, **E** three knives, **R** Receipt Wall (3 receipts: stops projectiles), **F** Receipt Storm (4 + one falling object per receipt). Max Output: Vending Machine, Knife Storm.
+- **New fighter: Uro Takako** (rushdown). **Sky Step**: a second jump in the air. **Q** Sky Wave, **E** Thin Ice Breaker (a lunge, also in the air), **R** Sky Mirror (sends projectiles back), **F** Inverted Sky (hits the whole map, harder against anyone in the air). Max Output: Sky Fold, Sky Lift.
+- **New items:** **Prison Realm** (throw it: seals the foe for 2.5s, they can't move or be hurt, you gain ultimate charge), **Dragon-Bone** (stores half the damage you take, one swing releases it), **Shoko's Remedy** (20 health over 2.5s).
+- **New stage: Ikebukuro Rooftops** — Tokyo No. 1 Colony at dusk, in a cleaner flat style. Five rooftops, alleys with fire-escape landings, walkways, water towers, a billboard catwalk.
+- **Better movement for everyone:** wall jumps, ledge grabs, a moment to still jump after running off a ledge, buffered jumps, and holding down while falling drops through platforms.
+- **CPU difficulty:** Normal now really misses some blocks, so Hard is clearly stronger than Normal.
+
+## Earlier: quality gates update (Nov 16, v1.9)
 Built against written pass criteria in [`GATES.md`](GATES.md) for art, performance, quality, balancing and new features; every check is a script in [`tests/`](tests/README.md). Full log with revert notes: [`changes/nov16.md`](changes/nov16.md).
 - **Arcade Ladder** (VS CPU → ARCADE LADDER): six CPU fights in a row, Easy to Hard, ending on a special-grade boss with an extra life. Best run and clears are saved.
 - **Match results screen**: damage, hits, best combo and Black Flashes for both fighters, also online.

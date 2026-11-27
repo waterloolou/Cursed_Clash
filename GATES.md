@@ -24,10 +24,10 @@ and item sprites are ThEndNite's work: they are never edited here, and anything 
 **Pass criteria**
 | # | Criterion | Baseline |
 |---|---|---|
-| A1 | Every one of the 21 fighters has at least two drawn identifying features besides colour (hair, clothing, mask, weapon…), visible in fights and on the fighter-select tiles. Fighters with a sprite sheet count as passing. | 6 of 21 |
+| A1 | Every one of the 23 fighters (21 until Nov 27) has at least two drawn identifying features besides colour (hair, clothing, mask, weapon…), visible in fights and on the fighter-select tiles. Fighters with a sprite sheet count as passing. | 6 of 21 |
 | A2 | No overlapping or clipped text in the HUD, menus, toasts or speech bubbles in the review screenshots at 1280×720, 960×540 and 1920×1080. | fails (name tag over the HP bar, stacked speech bubbles) |
 | A3 | HUD and menu text contrast is at least 4.5 : 1 against what is behind it (sampled from screenshots). | not measured |
-| A4 | Each of the 5 stages has at least 3 depth layers, at least one ambient animation, and a foreground or lighting pass. | 2 of 5 |
+| A4 | Each of the 6 stages (Ikebukuro Rooftops added Nov 27) has at least 3 depth layers, at least one ambient animation, and a foreground or lighting pass. | 2 of 5 |
 | A5 | Every damaging hit shows a spark and a damage number; hits of 15+ shake the screen; a KO gets a distinct finish effect. | partly |
 | A6 | Menus (home, mode, stage, fighter select, pause, results, settings) share typefaces, palette and button style. | home differs |
 | A7 | No visual defects in the review set: hard-edged debug rectangles, wrong draw order, flicker, unstyled default controls. | — |
@@ -67,7 +67,7 @@ and item sprites are ThEndNite's work: they are never edited here, and anything 
 **Pass criteria**
 | # | Criterion | Baseline |
 |---|---|---|
-| Q1 | `tests/smoke.js`: page loads with no console errors; 21 CPU matches with no errors. | passes |
+| Q1 | `tests/smoke.js`: page loads with no console errors; one CPU match per fighter (23) with no errors. | passes |
 | Q2 | `tests/abilities.js`: every fighter uses every action under both rule sets with drawing on (588 runs): 0 errors, 0 non-finite positions, nobody stuck in a move 15 s later. | not run before |
 | Q3 | A full round-robin (every pair, ≥ 4 rounds = 840 matches): 0 errors, 0 out-of-bounds, ≤ 1% time-outs. | 0 · 0 · 0.2% |
 | Q4 | `tests/ui.js`: every menu path works by keyboard and by mouse (home → VS CPU → mode → stage → fighter → fight → result → rematch and back out; training; tutorial; settings; wiki; account). | not automated |
@@ -86,10 +86,10 @@ and item sprites are ThEndNite's work: they are never edited here, and anything 
 - Numbers are only trusted with enough matches behind them: at 160 matches a win rate is only good to about ±8, so the
   final check uses 480 per fighter (±4.5).
 
-**Pass criteria** (hard CPU vs hard CPU, all 5 stages, sides alternating)
+**Pass criteria** (hard CPU vs hard CPU, every stage — 6 since Nov 27 — sides alternating)
 | # | Criterion | Baseline (80 each) |
 |---|---|---|
-| B1 | On ≥ 480 matches per fighter (5,040 total) on the final build, every fighter is within **±6** of their target. | 11 of 21 outside ±5 |
+| B1 | On ≥ 480 matches per fighter (5,040 total with 21 fighters; 6,072 with 23) on the final build, every fighter is within **±6** of their target. | 11 of 21 outside ±5 |
 | B2 | Every fighter wins between 34% and 66%. | 36–69% |
 | B3 | Tier order holds: special-grade average > grade-1 average > the rest. | — |
 | B4 | No matchup where one side wins ≥ 22 of 24 when the two fighters' targets are within 8 points of each other; for a wider tier gap, no more than 23 of 24 (no clean sweeps). *Scaled by tier on Nov 17 at the user's decision: with the requested 40–60 tier spread, a CPU 15 points stronger wins nearly every seeded game.* | — |
@@ -142,7 +142,7 @@ rings, slashes, bursts, flashes, domain entrances. ThEndNite's auras and sprites
 **Pass criteria**
 | # | Criterion |
 |---|---|
-| V1 | **Coverage**: every move of all 21 fighters (punch, both abilities, super, ultimate, Maximum Output versions) shows an effect when it starts and, if it can hit, an effect where it hits. Checked by instrumenting `tests/abilities.js`-style runs: 0 moves without a start effect, 0 hitting moves without an impact effect. |
+| V1 | **Coverage**: every move of all 23 fighters (punch, both abilities, super, ultimate, Maximum Output versions) shows an effect when it starts and, if it can hit, an effect where it hits. Checked by instrumenting `tests/abilities.js`-style runs: 0 moves without a start effect, 0 hitting moves without an impact effect. |
 | V2 | **Crisp**: on High at 1280×720 and 1920×1080, no move effect is drawn from a bitmap stretched more than 1.5× without smoothing, and none shows a hard rectangular edge that is not part of its design (reviewer screenshots, zoomed crops). |
 | V3 | **No pops**: every effect that lasts longer than 120 ms fades or scales in and out (opacity or size changes over at least 3 frames at both ends). Checked frame by frame on a sample of at least 30 moves across at least 10 fighters. |
 | V4 | **Direction and weight**: hit sparks fly away from the attacker (the mean particle direction points away from the attacker on ≥ 90% of hits); hits of 15+ damage add a heavier impact than light hits (bigger burst, ring or flash, and the screen shake already required by A5). |
