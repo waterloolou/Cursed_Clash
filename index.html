@@ -16167,7 +16167,7 @@ function drawOlShots(){
     }
     // Nov 17 (VFX): every Maximum Output shot grows and fades in over 90 ms, and leaves a fading trail in its owner's colour while it travels
     const si = Math.min(1, (s.t - (s.delay||0))/90);
-    if(s.vx || s.vy){ let tr = _trails.get(s); if(!tr){ tr = []; _trails.set(s, tr); }   // kept off the object, so it is never sent online
+    if((s.vx || s.vy) && !s.noTrail){ let tr = _trails.get(s); if(!tr){ tr = []; _trails.set(s, tr); }   // kept off the object, so it is never sent online
       const lx = tr.length ? tr[tr.length-2] : s.x, ly = tr.length ? tr[tr.length-1] : s.y;
       if(!tr.length || Math.hypot(s.x - lx, s.y - ly) > 6){ tr.push(s.x, s.y); if(tr.length > 16) tr.splice(0, 2); }
       if(tr.length >= 4){ const col = s.col || (s.owner && s.owner.charColor) || '#ffffff', rr = Math.max(3, Math.min(14, (s.r||8)*0.6));
@@ -18326,7 +18326,7 @@ const REG_WALL_COST = 3, REG_WALL_MS = 3000, REG_WALL_DMG = 6, REG_DROP_DMG = 8,
 function regGround(x, y){ return terGroundTop(x-10, 20, y, true); }
 function regDrop(p, x, o){   // something heavy falls from above onto x; a shadow on the ground shows where for `delay` ms
   const gy = regGround(x, (o.y0||p.y) + PH);
-  olShot(p, Object.assign({kind:'regdrop', x, y:gy - 560, vx:0, vy:0, r:22, life:2600, dmg:REG_DROP_DMG, col:'#e0a040', gy}, o));
+  olShot(p, Object.assign({kind:'regdrop', x, y:gy - 560, vx:0, vy:0, r:22, life:2600, dmg:REG_DROP_DMG, col:'#e0a040', gy, noTrail:true}, o));
 }
 Player.prototype._reggieAbilities = function(dt, e1, e2, e3, eD, blocked){
   for(const k of ['regCarCd','regKnifeCd']) if(this[k]>0) this[k] = Math.max(0, this[k]-dt);
@@ -18357,7 +18357,8 @@ Player.prototype._reggieAbilities = function(dt, e1, e2, e3, eD, blocked){
   if(eD && free && this.domainCharge>=DOMAIN_CHARGE_REQ){
     const tgt = olNearest(this, 2000) || (this===p1 ? p2 : p1), n = 4 + (this.regRc||0); this.regRc = 0; this.domainCharge = 0;
     const tx = tgt ? tgt.x+PW/2 : cx + f*300;
-    for(let k=0; k<n; k++) regDrop(this, Math.max(30, Math.min(W-30, tx + (k - (n-1)/2)*62)), {delay:350 + k*110, v:k%3, y0:tgt ? tgt.y : this.y});
+    const away = Math.sign(tx - cx) || f;   // one lands just short of them, the rest walk on past them, away from Reggie
+    for(let k=0; k<n; k++) regDrop(this, Math.max(30, Math.min(W-30, tx + (k - 1)*62*away)), {delay:350 + k*110, v:k%3, y0:tgt ? tgt.y : this.y});
     showTxt('RECEIPT STORM', 1200); sayFor(this, 'Time to cash these in.'); snd('charge', this.x); doShake(6);
     for(let k=0;k<12;k++) addParts(cx, this.y+PH*0.3, k%2 ? '#f4e8c8' : '#e0a040', 1, 5);
     this.ss(S.OVAR, 420);
