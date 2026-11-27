@@ -45,5 +45,9 @@ Branch `gates`. Each entry says how to undo it.
 - `tests/content.js` (38 checks: items, movement, both fighters, the stage), added to `run-all.js`.
 - `features.js` playstyle list updated for 23 fighters.
 
-## Balance
-- See below (filled in after the tournament).
+## Balance and CPU
+- Reggie 1.27 and Uro 1.24 damage out (`BAL.out`). In the 6,072-match tournament (528 a fighter): Uro 50.9% (target 50), Reggie 43.8% (target 46).
+- After that run: Toji 0.93 → 0.87 (63.9%), Megumi 0.836 → 0.79 (48.1%), Hakari 0.741 → 0.78 (45.3%). Balancing was stopped here at Louis's request, so these three changes have not been through a full tournament.
+- CPU guard decision lasts 0.6s instead of re-rolling every frame; Normal blocks 60% (was 0.8). Hard beats Normal 62%, Normal beats Easy 88% (B7 now passes).
+- CPU climbs shafts and pits with wall jumps when it has no route (`approach`, `x_.wall`). Rooftop landings added in the two narrow gaps. Rooftop time-outs dropped from 4.0% to 2.8%; across all stages about 1%.
+- Undo: restore the old `BAL.out` values, `CPU_LEVELS.normal.block`, and the `noBlk` lines in `cpuHeld` and `tests/arena.js`.

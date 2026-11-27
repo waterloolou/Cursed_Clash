@@ -3956,7 +3956,7 @@ function drawHanamiBody(pl){
 //  lingOut / lingIn: only damage from things that keep going on their own (shikigami, projectiles, walls, entities),
 //  i.e. hits that land while the attacker is not in a move or a domain
 const BAL = {
-  out:    {choso:1.228, dagon:1.10, geto:0.775, gojo:1.308, hakari:0.741, hanami:0.80, higuruma:1.336, jogo:1.182, mahito:0.952, mechamaru:1.15, megumi:0.836, meimei:1.008, naoya:1.06, ryu:0.941, reggie:1.27, uro:1.24, sukuna:1.042, takaba:1.153, todo:0.914, toji:0.93, yuji:1.672, yuki:1.62, yuta:1.17},
+  out:    {choso:1.228, dagon:1.10, geto:0.775, gojo:1.308, hakari:0.78, hanami:0.80, higuruma:1.336, jogo:1.182, mahito:0.952, mechamaru:1.15, megumi:0.79, meimei:1.008, naoya:1.06, ryu:0.941, reggie:1.27, uro:1.24, sukuna:1.042, takaba:1.153, todo:0.914, toji:0.87, yuji:1.672, yuki:1.62, yuta:1.17},
   in:     {dagon:0.85, geto:1.03, higuruma:0.92, mahito:1.12, yuji:0.9},   // Nov 17: Geto takes 8% more (his damage cut barely moved him), Mahito 1.25 → 1.2
   lingOut:{megumi:0.8},
   lingIn: {todo:0.85},
@@ -5557,6 +5557,8 @@ function buildIkebukuro(){
   const fe = (x, w, ys) => { for(const y of ys) terFill(MAT_SLAB, x, y, w, 8); };
   fe(420, 34, [G-90, G-190]); fe(486, 34, [G-140, G-240]);
   fe(1380, 34, [G-90, G-180]); fe(1446, 34, [G-130, G-230, G-330]);
+  fe(1000, 30, [G-90, G-190, G-290]); fe(1050, 30, [G-140, G-240]);                  // the two narrow gaps get landings too
+  fe(1900, 30, [G-100, G-200, G-300]); fe(1950, 30, [G-150, G-250]);
   // walkways over the two narrow gaps
   terFill(MAT_SLAB, 990, G-350, 100, 10); terFill(MAT_SLAB, 1890, G-370, 100, 10);
   // water towers: legs you can pass through, a tank you stand on
@@ -20106,6 +20108,13 @@ const CPU_BOT = (function(){
     const direct = Math.abs(tfeet - S.feet) < 50 && (Math.abs(d) < 100 || lineClear(S));
     if(direct) S.m.noPathF = 0;
     if(!direct && navTo(S, tx, tfeet)) return;
+    // Nov 27: no route up to them (a deep pit or a shaft between buildings) — climb it with wall jumps, kicking from wall to wall
+    if(!direct && (S.m.noPathF || 0) > 45 && tfeet < S.feet - 60 && S.me.type !== 'mechamaru'){
+      const m = S.m, X = S.me.x_ || {};
+      if(S.me.onGround){ if(S.f - (m.wjF || 0) > 12){ S.tap('jump'); m.wjF = S.f; } move(S, m.wjDir || sgn(d) || 1); return; }
+      if(X.wall){ if(S.f - (m.wjF || 0) > 8){ S.tap('jump'); m.wjF = S.f; m.wjDir = -X.wall; } return; }
+      move(S, m.wjDir || sgn(d) || 1); return;
+    }
     if(Math.abs(d) > 8 || !direct) move(S, sgn(d) || S.dir);
     if(!S.me.onGround && S.me.type === 'gojo' && S.me.vy > 0) S.hold('jump');
   }
@@ -21126,7 +21135,7 @@ function cpuPub(p, lives, opp){
     curseRing: p.state===S.MAHICURSE && p.mcPh==='ring' ? p.sTimer - p.mcT0 : null,
     ad: !!OL_AD[p.type], modulo: p.moduloT>0, modDisCd: p.modDisCd>0, rika: p.rikaOnT>0, copyOk: !!(p.yCopyReady || (typeof yutaCopyTier==='function' && yutaCopyTier(p) && (p.rikaDmg||0) > 0)),
     tool: p.tojiTool||0, tojiUlt: false, scope: p.state===S.TOJISCOPE && p.scPh==='aim', scX: p.scX, scY: p.scY, stam: p.type==='toji' ? tojiStam(p) : 0, invis: !!p.tojiInvis, fogX: (tojiClouds.find(c => c.owner===p) || {}).x, fogY: (tojiClouds.find(c => c.owner===p) || {}).y,
-    wet: p.type==='dagon' && dagonInWater(p), wetX: p.type==='dagon' ? (() => { let sx = 0, n = 0; for(const w of waterPs) if(w.o===p){ sx += w.x; n++; } return n >= 3 ? sx/n : null; })() : null, katanaCopy: !!p.yKatanaCopy, rc: p.regRc||0, out: p.ryuOut||0, humans: p.mahiHumans, ibdk: p.ibdkT>0, depCd: p.mahiPalmCd>0, curseCd: p.mahiIsoCd>0,
+    wet: p.type==='dagon' && dagonInWater(p), wetX: p.type==='dagon' ? (() => { let sx = 0, n = 0; for(const w of waterPs) if(w.o===p){ sx += w.x; n++; } return n >= 3 ? sx/n : null; })() : null, katanaCopy: !!p.yKatanaCopy, rc: p.regRc||0, wall: (p._wallT > 0 && !p.onGround) ? (p._wallDir||0) : 0, out: p.ryuOut||0, humans: p.mahiHumans, ibdk: p.ibdkT>0, depCd: p.mahiPalmCd>0, curseCd: p.mahiIsoCd>0,
     tenCd: p.ibdkTenCd>0, slamCd: p.ibdkSlamCd>0, ctrCd: p.ibdkCtrCd>0,
     ibdkReady: p.type==='mahito' && !(p.ibdkT>0) && (p.bfLife||0) >= IBDK_BF && (p.domainCharge||0) >= DOMAIN_CHARGE_REQ*IBDK_ULT,
     oppSoul: opp && opp.soulMax ? opp.soul/opp.soulMax : 1 };
