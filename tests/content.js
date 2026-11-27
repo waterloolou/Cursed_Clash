@@ -9,7 +9,7 @@ const { open } = require('./harness.js');
     window.tap = (k, f = 3) => { window.__held['A1_' + k] = true; step(f); window.__held['A1_' + k] = false; };
     window.tf = (...a) => { terFill(...a); terCur.set(terBase); terDirty = true; }; window.tc = (...a) => { terClear(...a); terCur.set(terBase); terDirty = true; };
     return (0, eval)('(' + src + ')')(arg); }, [fn.toString(), arg]);
-  const setup = `(t, o, map) => { window.__liveFight(t || 'yuji', o || 'sukuna', {map: map||0, online: true}); step(5); p1.iframes = p2.iframes = 0; p2.x = p1.x + 110; p2.y = p1.y; step(2); }`;
+  const setup = `(t, o, map) => { window.__liveFight(t || 'yuji', o || 'sukuna', {map: map||0, online: true}); step(90); p1.iframes = p2.iframes = 0; p2.x = p1.x + 110; p2.y = p1.y; step(2); }`;
   await pg.evaluate(s => { window.__setup = (0, eval)('(' + s + ')'); }, setup);
 
   // ── items ──
@@ -43,6 +43,31 @@ const { open } = require('./harness.js');
     tc(p1.x - 200, p1.y - 400, 400, 396); const py = p1.y - 160; tf(MAT_SLAB, p1.x - 40, py, 120, 8); p1.y = py - PH - 60; p1.vy = 1; p1.onGround = false; p1.state = S.AIR;
     window.__held.A1_down = true; step(40); window.__held.A1_down = false; const through = p1.y + PH > py + 4; tc(p1.x - 200, py, 400, 8); return through; });
   ok(r, 'N5 holding down while falling passes through a one-way platform');
+
+  // ── Reggie Star ──
+  r = await run(() => { __setup('reggie'); p1.facing = 1; p2.x = p1.x + 220; const h0 = p2.hp; tap('ab1'); step(50); const car = h0 - p2.hp;
+    __setup('reggie'); p1.facing = 1; p2.x = p1.x + 160; const h1 = p2.hp; tap('ab2'); step(30); const kn = h1 - p2.hp;
+    __setup('reggie'); p2.x = p1.x + 900; p1.regRc = 0; step(Math.round(2.6*60)); const rc = p1.regRc;
+    return {car, kn, rc}; });
+  ok(r.car >= 9, 'R1 the car hits along the ground (' + r.car + ')'); ok(r.kn >= 6, 'R2 the knives hit (' + r.kn + ')'); ok(r.rc === 1, 'R3 a receipt every 2.5s (' + r.rc + ')');
+  r = await run(() => { __setup('reggie', 'yuji'); p1.facing = 1; p2.x = p1.x + 400; p2.facing = -1; p1.regRc = 3; tap('ab3'); step(10);
+    const used = p1.regRc===0 && olShots.some(s => s.kind==='regwall');
+    olShot(p2, {kind:'ball', x:p2.x, y:p1.y+PH*0.5, vx:-12, vy:0, r:6, life:2000, dmg:7}); const h0 = p1.hp; step(60); return {used, blocked: p1.hp===h0}; });
+  ok(r.used, 'R4 Receipt Wall spends 3 receipts and rises'); ok(r.blocked, 'R4 the wall stops an enemy projectile');
+  r = await run(() => { __setup('reggie'); p2.x = p1.x + 300; p1.regRc = 4; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; const h0 = p2.hp; tap('ult'); const n = olShots.filter(s => s.kind==='regdrop').length; step(150); return {n, dmg: h0 - p2.hp, rc: p1.regRc}; });
+  ok(r.n === 8, 'R5 Receipt Storm drops 4 + 1 per receipt (' + r.n + ')'); ok(r.dmg >= 8, 'R5 the storm hits (' + r.dmg + ')'); ok(r.rc === 0, 'R5 it spends the receipts');
+  // ── Uro Takako ──
+  r = await run(() => { __setup('uro'); p2.x = p1.x + 600; step(2); tap('jump'); step(14); const y1 = p1.y; tap('jump'); const vy = p1.vy; step(4); tap('jump'); const vy3 = p1.vy; return {vy, vy3, used: p1.djUsed}; });
+  ok(r.vy < -8 && r.used, 'U1 Sky Step: a second jump in the air (' + r.vy.toFixed(1) + ')'); ok(r.vy3 > -8, 'U1 only one extra jump');
+  r = await run(() => { __setup('uro'); p1.facing = 1; p2.x = p1.x + 200; const h0 = p2.hp; tap('ab1'); step(50); const wave = h0 - p2.hp;
+    __setup('uro'); p1.facing = 1; p2.x = p1.x + 150; const h1 = p2.hp; tap('ab2'); step(40); return {wave, brk: h1 - p2.hp}; });
+  ok(r.wave >= 7, 'U2 Sky Wave hits (' + r.wave + ')'); ok(r.brk >= 8, 'U3 Thin Ice Breaker hits (' + r.brk + ')');
+  r = await run(() => { __setup('uro', 'yuji', 3); p1.facing = 1; p2.x = p1.x + 300; p1.uroCharge = URO_MIR_REQ; tap('ab3'); step(2);
+    const q = olShot(p2, {kind:'ball', x:p1.x + 120, y:p1.y+PH*0.5, vx:-10, vy:0, r:6, life:2000, dmg:7}); const h0 = p1.hp, o0 = p2.hp; step(50); return {mine: q.owner===p1, safe: p1.hp===h0, back: o0 - p2.hp}; });
+  ok(r.mine && r.safe, 'U4 Sky Mirror sends a projectile back'); ok(r.back > 0, 'U4 the reflected shot hits its owner (' + r.back + ')');
+  r = await run(() => { __setup('uro'); p2.x = p1.x + 700; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; const h0 = p2.hp; tap('ult'); step(60); const g = h0 - p2.hp;
+    __setup('uro'); p2.x = p1.x + 700; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; const h1 = p2.hp; tap('ult'); step(26); p2.vy = -12; p2.y -= 4; p2.onGround = false; p2.state = S.AIR; step(10); return {g, a: h1 - p2.hp}; });
+  ok(r.g >= 15, 'U5 Inverted Sky hits across the map (' + r.g + ')'); ok(r.a > r.g, 'U5 harder in the air (' + r.a + ' vs ' + r.g + ')');
 
   console.log(bad ? `CONTENT FAILED: ${bad} of ${n}` : `CONTENT OK (${n} checks)`);
   for(const e of errs.slice(0, 5)) console.log(e);
