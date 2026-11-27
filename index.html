@@ -1294,8 +1294,34 @@ const ITEM_DEFS = {
   cloud:  { name:'PLAYFUL CLOUD',            short:'CLOUD',    col:'#e0533f', dur:20000, desc:'Faster, harder M1s · longer reach' },
   isoh:   { name:'INVERTED SPEAR OF HEAVEN', short:'ISOH',     col:'#9cc3dc', dur:20000, desc:'Hits drain CE + add cooldown · shatters domains' },
   speech: { name:"INUMAKI'S RECORDING",      short:'RECORDER', col:'#6fd3c2', dur:30000, desc:'Attack to play: "Don\'t move!" (5s stun)' },
-  kamu:   { name:'KAMUTOKE',                 short:'KAMUTOKE', col:'#ffe14a', dur:25000, desc:'Attack: call lightning down on the nearest foe (3 strikes)' }
+  kamu:   { name:'KAMUTOKE',                 short:'KAMUTOKE', col:'#ffe14a', dur:25000, desc:'Attack: call lightning down on the nearest foe (3 strikes)' },
+  // Nov 27: three new items
+  prison: { name:'PRISON REALM',             short:'PRISON',   col:'#a68bf0', dur:20000, desc:'Attack: throw the cube. A foe it hits is sealed for 2.5s (frozen, can\'t be hurt) and you gain domain charge' },
+  dbone:  { name:'DRAGON-BONE',              short:'D-BONE',   col:'#e0cf9c', dur:25000, desc:'Half the damage you take is stored (max 30). Attack with 8+ stored: a swing that releases it all' },
+  remedy: { name:"SHOKO'S REMEDY",           short:'REMEDY',   col:'#7ee08a', dur:30000, desc:'Attack: heal 20 HP over 2.5s (one use)' }
 };
+const PRISON_SEAL = 2500, PRISON_DC = 20, DBONE_KEEP = 0.5, DBONE_MAX = 30, DBONE_MIN = 8, REMEDY_HP = 20, REMEDY_MS = 2500;
+function prisonSeal(owner, d){
+  if(!d || !d.hittable || d.mechUltPhase) return false;
+  d._sealT = PRISON_SEAL; d._sealX = d.x; d._sealY = d.y; d.vx = 0; d.vy = 0; d.ss(S.STUN, PRISON_SEAL); d.flash = 300;
+  if(d.pbChargeTime) d.pbChargeTime = 0;
+  if(owner) owner.domainCharge = Math.min(DOMAIN_CHARGE_REQ, (owner.domainCharge||0) + PRISON_DC);
+  addSpeech(d.x+PW/2, d.y-10, 'SEALED', '#a68bf0', 1400); addRing(d.x+PW/2, d.y+PH/2, '#a68bf0', 70); addParts(d.x+PW/2, d.y+PH/2, '#d8ccff', 16, 4); doShake(8); snd('domain', d.x);
+  return true;
+}
+function drawSeals(){   // the Prison Realm cube around a sealed fighter: grows over 150 ms, unfolds as it ends
+  for(const pl of [p1, p2]){ if(!pl || !(pl._sealT > 0)) continue;
+    const cx = pl.x+PW/2, cy = pl.y+PH/2, k = Math.min(1, (PRISON_SEAL - pl._sealT)/150), end = Math.min(1, pl._sealT/220), sz = (PH*0.62 + 6)*k*(0.6 + 0.4*end), t = Date.now();
+    ctx.save(); ctx.globalAlpha = 0.85*end;
+    ctx.fillStyle = 'rgba(70,46,140,0.30)'; ctx.strokeStyle = '#c8b6ff'; ctx.lineWidth = 2;
+    const o = sz*0.32;
+    ctx.beginPath(); ctx.rect(cx-sz, cy-sz+o*0.3, sz*2-o, sz*2-o); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-sz, cy-sz+o*0.3); ctx.lineTo(cx-sz+o, cy-sz-o*0.7); ctx.lineTo(cx+sz, cy-sz-o*0.7); ctx.lineTo(cx+sz, cy+sz-o*1.7); ctx.lineTo(cx+sz-o, cy+sz-o*0.7);
+    ctx.moveTo(cx+sz-o, cy-sz+o*0.3); ctx.lineTo(cx+sz, cy-sz-o*0.7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,182,255,0.5)'; ctx.lineWidth = 1;   // the eye pattern on the faces
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++){ const ex = cx-sz + (i+0.5)*(sz*2-o)/3, ey = cy-sz+o*0.3 + (j+0.5)*(sz*2-o)/3; ctx.beginPath(); ctx.ellipse(ex, ey, 4, 2 + Math.sin(t*0.004+i+j)*1, 0, 0, Math.PI*2); ctx.stroke(); }
+    ctx.restore(); }
+}
 // Kamutoke: a special-grade cursed tool that calls down lightning. 3 strikes, aimed at the nearest foe within range
 const KAMU_N = 3, KAMU_R = 560, KAMU_WARN = 380, KAMU_DMG = 12, KAMU_STUN = 550, KAMU_CD = 1400, KAMU_HIT_R = 46;
 const kamuBolts = [];   // {owner, x, y, t, hit}
@@ -1903,6 +1929,27 @@ function drawItemIcon(kind, x, y, s, ang){
     ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(-22, 8, 4, 0, Math.PI*2); ctx.fill();
     ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(14, -7); ctx.lineTo(26, -20); ctx.moveTo(14, -7); ctx.lineTo(30, -8); ctx.moveTo(14, -7); ctx.lineTo(22, -24); ctx.stroke();
     ctx.strokeStyle = '#fffbe0'; ctx.lineWidth = 1; const t = Date.now()*0.02; ctx.beginPath(); ctx.moveTo(24, -16); ctx.lineTo(28 + Math.sin(t)*3, -22); ctx.lineTo(25, -27 + Math.cos(t)*2); ctx.stroke();
+  } else if(kind==='prison'){
+    // Prison Realm: a small dark cube with an eye on each face
+    ctx.fillStyle = '#2e2248'; ctx.strokeStyle = '#c8b6ff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.rect(-12, -10, 20, 20); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(-6, -16); ctx.lineTo(14, -16); ctx.lineTo(14, 4); ctx.lineTo(8, 10); ctx.moveTo(8, -10); ctx.lineTo(14, -16); ctx.fillStyle = '#4a3a70'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8e0ff'; ctx.beginPath(); ctx.ellipse(-2, 0, 5, 2.6, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#2e2248'; ctx.beginPath(); ctx.arc(-2, 0, 1.6, 0, Math.PI*2); ctx.fill();
+  } else if(kind==='dbone'){
+    // Dragon-Bone: a broad cleaver blade on a bone hilt
+    ctx.fillStyle = '#d8d0bc'; ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(24, -16); ctx.lineTo(30, -6); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(26, -10); ctx.stroke();
+    ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-22, 10); ctx.stroke();
+    ctx.strokeStyle = '#e0cf9c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-22, 10); ctx.stroke();
+    ctx.fillStyle = '#e0cf9c'; ctx.beginPath(); ctx.arc(-23, 10, 3.5, 0, Math.PI*2); ctx.fill();
+  } else if(kind==='remedy'){
+    // Shoko's Remedy: a small corked vial of green
+    ctx.fillStyle = 'rgba(220,240,230,0.35)'; ctx.strokeStyle = '#e8f4ee'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-5, -14); ctx.lineTo(5, -14); ctx.lineTo(5, -6); ctx.lineTo(10, 2); ctx.lineTo(10, 12); ctx.lineTo(-10, 12); ctx.lineTo(-10, 2); ctx.lineTo(-5, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7ee08a'; ctx.fillRect(-9, 3, 18, 8);
+    ctx.fillStyle = '#9a6a3a'; ctx.fillRect(-4, -19, 8, 6);
+    ctx.fillStyle = '#e8f4ee'; ctx.fillRect(-1, -2, 7, 2); ctx.fillRect(1.5, -4.5, 2, 7);
   } else {
     // pocket recorder
     ctx.fillStyle = '#2b3138'; ctx.fillRect(-12,-16,24,30);
@@ -8721,6 +8768,7 @@ class Player {
     if(this.mechUltPhase===1 || this.mechUltPhase===2) return false; // underground
     if(this.iframes > 0) return false;                               // invincible right after getting up / respawning
     if(this.state===S.TOJISCOPE) return false;                        // Toji's Scope: can't be touched (Oct 27)
+    if(this._sealT > 0) return false;                                 // sealed in the Prison Realm (Nov 27)
     return ![S.RAGD,S.SLAM,S.DEAD].includes(this.state);
   }
   // All damage flows through here, so the mech's armor and the ult charge work for every attack
@@ -8729,6 +8777,7 @@ class Player {
     const old = this._hp;
     if(old===undefined || !(v<old)){ this._hp = v; return; }
     if(this.state===S.TOJISCOPE && !this._mechSelfKill) return;   // Toji's Scope: no damage at all (Oct 27)
+    if(this._sealT > 0 && !this._mechSelfKill) return;             // sealed in the Prison Realm: nothing gets in (Nov 27)
     let d = old - v;
     if(this.mechUltPhase===1 || this.mechUltPhase===2) d = 0;
     else if(this.mechUltPhase===3 && !this._mechSelfKill) d *= MECH_ULT_ARMOR;
@@ -8745,6 +8794,7 @@ class Player {
       if(oppM && d > 0 && isYutaP(oppM)) yutaTrackCombo(oppM, Math.min(d, old)); }
     d = guardFilter(this, d, this===p1 ? p2 : this===p2 ? p1 : null);
     this._hp = Math.max(0, old - d);
+    if(d > 0 && this.item==='dbone') this.dbStore = Math.min(DBONE_MAX, (this.dbStore||0) + d*DBONE_KEEP);   // Dragon-Bone keeps half of every hit you take
     if(this===p2 && typeof gameMode!=='undefined' && gameMode==='training' && trainOpt.immortal) this._hp = Math.max(1, this._hp);
     if(this.jackpotT>0) this._hp = Math.max(1, this._hp);      // Hakari's jackpot: can't die
     if(d>0){
@@ -8895,6 +8945,10 @@ class Player {
     // Nov 27 (navigation): coyote time (a jump still works ~90 ms after running off a ledge), jump buffer, wall-jump window
     if(this.onGround){ this._coyT = 90; this._wjN = 0; this._wallT = 0; } else if(this._coyT>0) this._coyT -= dt;
     if(this._jbT>0) this._jbT -= dt; if(this._wallT>0) this._wallT -= dt; if(this._wjLock>0) this._wjLock -= dt;
+    if(this._sealT > 0){ this._sealT -= dt; this.x = this._sealX; this.y = this._sealY; this.vx = 0; this.vy = 0;
+      if(this._sealT <= 0){ this._sealT = 0; this.iframes = Math.max(this.iframes||0, 350); addParts(this.x+PW/2, this.y+PH/2, '#c8b6ff', 14, 4); } }
+    if(this._healT > 0 && this.state!==S.DEAD){ const k = Math.min(this._healT, dt), add = this._healLeft * k/this._healT; this._healT -= dt; this._healLeft -= add;
+      this.hp = Math.min(this.maxHp || 100, this.hp + add); if(Math.random() < 0.25) addParts(this.x+PW/2 + (Math.random()-0.5)*20, this.y+PH*0.6, '#7ee08a', 1, 1.5); }
 
   }
 
@@ -8915,7 +8969,7 @@ class Player {
       }
       // Nov 27 (navigation): in the air, a ledge just above your feet is climbed instead of bumped into (mantle up to 30 px)
       if(!stepped && !this.onGround && (this.vy||0) > -6 && [S.AIR,S.WALK,S.IDLE].includes(this.state)){
-        for(let k=2;k<=30;k+=2){ if(!terSolid(this.x, py-k+0.5, PW, PH-1)){ py-=k; this.y-=k; if(this.vy>0) this.vy=0; stepped=true; this._mantleT = terClock; break; } }
+        for(let k=2;k<=30;k+=2){ if(!terSolid(this.x, py-k+0.5, PW, PH-1)){ py-=k; this.y = py; if(this.vy>0) this.vy=0; stepped=true; break; } }
       }
       if(!stepped && !this.onGround){ this._wallDir = Math.sign(this.x-px) || this._wallDir; this._wallT = 140; }   // touching a wall in the air: a wall jump is possible for a moment
       if(!stepped){
@@ -9066,7 +9120,7 @@ class Player {
     const inLoveDom = this.type==='yuta' && activeDomain && activeDomain.owner===this && activeDomain.type==='love';
 
     // ── Held item: timer + pick-up key ──
-    if(this.item){ this.itemT -= dt; if(this.itemT <= 0){ addSpeech(this.x+PW/2, this.y-6, ITEM_DEFS[this.item].short+' WORE OFF', '#999', 900); this.item = null; } }
+    if(this.item){ this.itemT -= dt; if(this.itemT <= 0){ addSpeech(this.x+PW/2, this.y-6, ITEM_DEFS[this.item].short+' WORE OFF', '#999', 900); this.item = null; this.dbStore = 0; } }
     { const pk = keys[`A${this.playerNum}_pick`] && !this.isPuppet;
       if(pk && !this.pickDown && !abilityBlocked && this.state!==S.MECHULT){ if(!megShadowPull(this) && !(this.type==='toji' && megShadowStore(this))) this._tryPickup(); }
       this.pickDown = !!pk; }
@@ -9697,7 +9751,7 @@ class Player {
           }
           this._movePassive(dt, c);
         }
-        if(atkEdge){this.atkDown=true; if(this.item==='speech') this._useRecording(other); else if(this.item==='kamu') this._useKamutoke(); else this._doAttack();}
+        if(atkEdge){this.atkDown=true; if(this.item==='speech') this._useRecording(other); else if(this.item==='kamu') this._useKamutoke(); else if(this.item==='prison') this._usePrison(); else if(this.item==='remedy') this._useRemedy(); else if(this.item==='dbone' && (this.dbStore||0) >= DBONE_MIN) this._useDragonBone(); else this._doAttack();}
         if(this.type!=='mechamaru'){
           const wasAir = !this.onGround, vyIn = this.vy;
           this._phys(dt);
@@ -11158,7 +11212,7 @@ class Player {
     if(best < 0) return;
     if(this.type==='toji' && ITEM_WEAPONS.has(worldItems[best].kind)){ addSpeech(cx, this.y-8, 'ALREADY CARRIES ONE', '#999', 900); return; }
     const it = worldItems.splice(best, 1)[0], d = ITEM_DEFS[it.kind];
-    this.item = it.kind; this.itemT = d.dur; if(it.kind==='kamu'){ this.kamuN = KAMU_N; this.kamuCd = 0; }
+    this.item = it.kind; this.itemT = d.dur; if(it.kind==='kamu'){ this.kamuN = KAMU_N; this.kamuCd = 0; } if(it.kind==='dbone') this.dbStore = 0;
     addSpeech(cx, this.y-8, d.name, d.col, 1300);
     addRing(cx, this.y+PH/2, d.col, 40); addParts(cx, this.y+PH/2, d.col, 10, 3);
   }
@@ -11201,6 +11255,26 @@ class Player {
     kamuBolts.push({owner:this, x:best.x+PW/2, y:terGroundTop(best.x, PW, best.y+PH-1, true), t:0, hit:false});
     addParts(cx, this.y+4, '#ffe14a', 8, 4); snd('charge', this.x); addSpeech(cx, this.y-22, `KAMUTOKE ${this.kamuN}/${KAMU_N}`, '#ffe14a', 600);
     if(this.kamuN <= 0){ this.item = null; this.itemT = 0; }
+  }
+  _usePrison(){   // Nov 27: throw the Prison Realm cube; the first foe it touches is sealed
+    const cx = this.x+PW/2;
+    this.item = null; this.itemT = 0;
+    olShot(this, {kind:'prison', x:cx + this.facing*16, y:this.y+PH*0.35, vx:this.facing*10, vy:-3.2, grav:0.16, r:16, life:1300, dmg:0.001, col:'#a68bf0'});
+    addSpeech(cx, this.y-8, 'PRISON REALM', '#a68bf0', 900); snd('swing', this.x);
+  }
+  _useRemedy(){   // Nov 27: Shoko's reverse-cursed remedy, healed over time so a hit can still punish drinking it
+    this.item = null; this.itemT = 0; this._healT = REMEDY_MS; this._healLeft = REMEDY_HP;
+    addSpeech(this.x+PW/2, this.y-8, '+20 HP', '#7ee08a', 1100); addRing(this.x+PW/2, this.y+PH/2, '#7ee08a', 50); snd('charge', this.x);
+  }
+  _useDragonBone(){   // Nov 27: one big swing that pays back the damage stored
+    const dmg = Math.round(this.dbStore||0); this.dbStore = 0;
+    const [x, y, w, h] = olFront(this, 96);
+    addParts(this.x+PW/2 + this.facing*40, this.y+PH/2, '#e0cf9c', 16, 6); addRing(this.x+PW/2 + this.facing*50, this.y+PH/2, '#e0cf9c', 60); doShake(8); snd('heavy', this.x);
+    olShot(this, {kind:'streak', x:this.x+PW/2, x2:this.x+PW/2 + this.facing*96, y:this.y+PH*0.45, life:160, dmg:0, col:'#e0cf9c'});
+    let hit = false;
+    for(const d of olArea(this, x, y, w, h)){ hit = true; olHit(this, d, dmg, {any:true, rag:[this.facing*9, -6, 600], col:'#e0cf9c', dir:this.facing}); }
+    addSpeech(this.x+PW/2, this.y-8, hit ? `DRAGON-BONE ${dmg}` : 'MISSED', hit ? '#e0cf9c' : '#999', 900);
+    this.ss(S.ATTACK, 260);
   }
   _useRecording(other){
     const cx = this.x+PW/2;
@@ -15851,7 +15925,7 @@ function tickOlShots(dt){
         const k = netRef(d) || 'x'; if(s.hits[k] || !d.hittable) continue;
         const b = d.bodyBox(), r = s.r||8;
         if(s.x+r > b.x && s.x-r < b.x+b.w && s.y+r > b.y && s.y-r < b.y+b.h){
-          s.hits[k] = true; olHit(s.owner, d, s.dmg, Object.assign({col:s.col, dir:Math.sign(s.vx)||1}, s.o||{}));
+          s.hits[k] = true; if(s.kind==='prison') prisonSeal(s.owner, d); else olHit(s.owner, d, s.dmg, Object.assign({col:s.col, dir:Math.sign(s.vx)||1}, s.o||{}));
           if(!s.pierce){ gone = true; break; } }
       }
     }
@@ -15881,6 +15955,8 @@ function drawOlShots(){
     if(si < 1){ const sc = 0.35 + 0.65*si; ctx.translate(s.x, s.y); ctx.scale(sc, sc); ctx.translate(-s.x, -s.y); }
     const a = Math.max(0, Math.min(1, (s.life - s.t)/200, 0.25 + si));
     switch(s.kind){
+      case 'prison': { ctx.translate(s.x, s.y); ctx.rotate(s.t*0.012); ctx.fillStyle = '#3a2a5c'; ctx.strokeStyle = '#c8b6ff'; ctx.lineWidth = 1.5;
+        ctx.fillRect(-9, -9, 18, 18); ctx.strokeRect(-9, -9, 18, 18); ctx.fillStyle = '#c8b6ff'; ctx.beginPath(); ctx.ellipse(0, 0, 4, 2, 0, 0, Math.PI*2); ctx.fill(); break; }
       case 'web': ctx.globalAlpha = a; ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 2;
         for(let k=0;k<7;k++){ const ang = Math.PI + k*Math.PI/6; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x+Math.cos(ang)*130, s.y+Math.sin(ang)*40); ctx.stroke(); }
         for(let r=30;r<=130;r+=33){ ctx.beginPath(); ctx.ellipse(s.x, s.y, r, r*0.3, 0, Math.PI, Math.PI*2); ctx.stroke(); } break;
@@ -20231,6 +20307,9 @@ const CPU_BOT = (function(){
       if(/kamu|lightning/.test(held) && S.ax < 540 && S.hittable && S.f - (m.kamuF || 0) > 40){ face(S); S.tap('atk'); m.kamuF = S.f; return true; }
       // Inumaki's Recording: the next attack freezes them for 5s - open with it from mid range, then hit hard
       if(/speech|record|inumaki/.test(held) && Math.hypot(S.dx, S.dy) < 420 && S.hittable && !S.busy){ face(S); S.tap('atk'); m.speechT = S.t; return true; }
+      // Nov 27: Prison Realm — throw it from close-ish range, level with them; the Remedy — drink it when hurt and not in their face; Dragon-Bone — the normal attack logic swings it
+      if(held==='prison' && S.ax < 320 && Math.abs(S.dy) < 70 && S.hittable && !S.busy){ face(S); S.tap('atk'); return true; }
+      if(held==='remedy' && me.hp < (me.maxHp||100)*0.7 && (S.ax > 180 || me.hp < 25) && !S.busy){ S.tap('atk'); return true; }
       return false;
     }
     if(!o.items || !o.items.length) return false;
@@ -22781,7 +22860,7 @@ function drawFight(dt){
     drawBlackFlashes(); drawPiercingBeams(); drawMechLasers();
     drawGhosts();
     drawCourtUI(); drawClash(); drawGambleReels();
-    _bubRects = []; drawSpeechBubbles();
+    drawSeals(); _bubRects = []; drawSpeechBubbles();
     drawDmgNums();
 }
 function drawFightScreen(dt){
