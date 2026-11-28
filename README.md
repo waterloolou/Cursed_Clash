@@ -30,6 +30,8 @@ Full log with revert notes: [`changes/nov27.md`](changes/nov27.md).
 - **New stage: Ikebukuro Rooftops** — Tokyo No. 1 Colony at dusk, in a cleaner flat style. Five rooftops, alleys with fire-escape landings, walkways, water towers, a billboard catwalk.
 - **Better movement for everyone:** wall jumps, ledge grabs, a moment to still jump after running off a ledge, buffered jumps, and holding down while falling drops through platforms.
 - **CPU difficulty:** Normal now really misses some blocks, so Hard is clearly stronger than Normal.
+- **Cursed energy matters:** an ability costs about 24 CE, a Max Output move 40, a super 50; CE refills slower (never a full bar in under 25s). Max Output moves have a 10s cooldown and using one locks the other for 5s.
+- **Ultimates are rare and decisive:** the bar needs 250 damage dealt (damage taken adds a little). A domain's sure-hit kills anyone who stays in it for 3.5s without an anti-domain technique or a domain of their own; aimed ultimates (Truck, Bird Strike, Maximum Granite Blast…) kill on a hit; the rest are big buffs.
 
 ## Earlier: quality gates update (Nov 16, v1.9)
 Built against written pass criteria in [`GATES.md`](GATES.md) for art, performance, quality, balancing and new features; every check is a script in [`tests/`](tests/README.md). Full log with revert notes: [`changes/nov16.md`](changes/nov16.md).

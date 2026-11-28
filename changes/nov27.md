@@ -74,3 +74,48 @@ Checked every fighter's move names, effects and looks against chapter and episod
   - Todo's "Unlimited Boogie" → **Vibraslap**, his prosthetic hand that triggers Boogie Woogie without a clap.
 - **Balance after the rework** (172-match focused runs): Uro 1.24 → 1.05 damage out, Reggie 1.27 → 1.42. They come out at Uro 52% (target 50) and Reggie 50% (target 46).
 - **Undo:** revert the commit "Accuracy pass".
+
+## Cursed energy, Max Output and ultimates (Nov 27, evening)
+Louis's request. His choices: about one ultimate a match; ultimates counterable like the manga; a strong CE limit.
+
+**Cursed energy**
+- Costs are set against a 200-CE reference pool (`CE_REF_POOL`), so a bigger pool means more moves:
+  - ability ≈ 24 CE (`CE_AB_FRAC` 0.12, scaled 0.7–1.4 by cooldown, min 8)
+  - super 50 (`CE_SUPER_FRAC` 0.25)
+  - Max Output move 40 (`CE_VAR_FRAC` 0.2)
+  - ultimate 40% and domain 60% of your own pool
+- Refill is ×0.7 and capped at a full bar per 25s (`CE_REGEN_MUL`, `CE_REFILL_MIN_S`).
+- Ryu's extra CE cost is removed (`CE_TYPE_MULT` ryu 1.3 → 1.0).
+- Choso's blood payment is now 1 HP = 8 CE (was 3).
+- HUD markers and "NEED … CE" labels follow the new costs.
+
+**Max Output**
+- 10s cooldown (Gojo 13s), up from 6s / 9s.
+- Using one Max Output move puts the other on at least a 5s cooldown.
+
+**Ultimates**
+- `DOMAIN_CHARGE_REQ` 150 → 250. Damage taken adds 25% of itself (`ULT_TAKEN_FRAC`).
+- Domains kill (`domainSureKill`): an opponent who stays in a domain unprotected for 3.5s after it opens dies (`DOMAIN_KILL_MS`). Using an anti-domain technique (`sdT`/`adT`) at any point cancels the kill, and so does a domain clash. Affects shrine, void, love, womb, volcano, ocean, moon and soul. Not affected: Hakari's gamble, Higuruma's court (it has its sword), Megumi's incomplete garden.
+- Aimed ultimates deal 100 (a kill on a hit):
+  - Takaba's Truck (was 45)
+  - Mei Mei's Bird Strike (was 90)
+  - Ryu's Maximum Granite Blast (was 30 + 30 × Output)
+- Other ultimates:
+  - Reggie's Car Drop: 34 per car.
+  - Uro's Shattered Sky: 40, or 100 against anyone in the air.
+  - Geto's Uzumaki curses: 12 a hit (was 7.5).
+  - Todo hits ×1.5 during Vibraslap, and Megumi ×1.3 in Chimera Shadow Garden.
+  - Mechamaru survives his mech's overload: he is thrown clear and no longer dies.
+
+**CPU**
+- `cpuReady` / ult / special now also require enough CE (`cpuCeOk`).
+- Max Output use needs 40 CE, and its cooldown follows the new values.
+
+**Balance**
+- Six one-chunk iterations (`/home/claude/runs/adjust.py`, a logit step on `BAL.out`). Global damage went up about 1.5× on average, because fewer moves are thrown and matches were timing out.
+
+**Undo**
+- Revert the commit "CE / Max Output / ultimates".
+- After the 6,072-match check, with 528 matches per fighter (19 of 23 fighters within ±5 of target, 2.3% time-outs), one more small step was applied (`adjust.py`, k 0.15, ×1.04).
+- Fixed: Geto's stingray could drift off the top of the map while his ability code wasn't running. The ceiling and the 3s limit are now enforced in physics (`rayStartT`).
+- CPU levels have `ad` (chance to answer an enemy domain): Easy 0.15, Normal 0.45, Hard 1. In the ladder test Hard still only beats Normal about 53% of the time (the goal is 60%), so B7 still fails.

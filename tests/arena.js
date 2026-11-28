@@ -33,7 +33,7 @@
     const out = {};
     for(const k in held){ if(!held[k]) continue;
       if(!st.prev[k] && ['ab1','ab2','ab3','ult'].includes(k) && Math.random() < L.drop) continue;
-      if(k==='vtog' && !L.mo && !me.varMode) continue; out[k] = true; }
+      if(k==='vtog' && !L.mo && !me.varMode) continue; if(k==='ult' && cpuDomainFroze(m, me, L)) continue; out[k] = true; }
     st.prev = held; st.hold = {}; for(const k of ['left','right','down','block']) if(out[k]) st.hold[k] = true;
     return out;
   }

@@ -19,10 +19,10 @@ const { open } = require('./harness.js');
     step(160); return {sealed, noDmg, still, gone: !(p2._sealT > 0), item: p1.item, dc: (p1.domainCharge||0) - dc, hit: p2.hittable || p2.iframes > 0}; });
   ok(r.sealed, 'I1 Prison Realm seals the foe it hits'); ok(r.noDmg, 'I1 a sealed foe takes no damage'); ok(r.still, 'I1 a sealed foe is frozen in place');
   ok(r.gone && r.hit, 'I1 the seal ends after 2.5s'); ok(r.item===null, 'I1 the cube is used up'); ok(r.dc >= 15, 'I1 sealing gives domain charge');
-  r = await run(() => { __setup(); p2.x = p1.x + 600; p1.hp = 50; step(203); const base = p1.hp - 50;   // natural regen over the same time, for comparison
-    __setup(); p2.x = p1.x + 600; p1.item = 'remedy'; p1.itemT = 30000; p1.hp = 50; tap('atk'); step(80); const mid = p1.hp; step(120); return {mid, end: p1.hp - base, item: p1.item}; });
+  r = await run(() => { __setup(); p2.x = p1.x + 600; p1._hp = 50; step(203); const base = p1.hp - 50;   // natural regen over the same time, for comparison
+    __setup(); p2.x = p1.x + 600; p1.item = 'remedy'; p1.itemT = 30000; p1._hp = 50; tap('atk'); step(80); const mid = p1.hp; step(120); return {mid, end: p1.hp - base, item: p1.item}; });
   ok(r.mid > 50 && r.mid < 70, 'I2 the Remedy heals over time (' + r.mid + ')'); ok(Math.abs(r.end - 70) < 1, 'I2 the Remedy heals 20 in all (' + r.end + ')'); ok(r.item===null, 'I2 the Remedy is one use');
-  r = await run(() => { __setup(); p1.facing = 1; p1.item = 'dbone'; p1.itemT = 25000; p1.hp = p1.hp - 0; const h = p1.hp; p1.hp = h - 30; const st = p1.dbStore; step(30); p2.x = p1.x + 60; p2.y = p1.y; p2.iframes = 0; const hp0 = p2.hp; tap('atk'); step(20);
+  r = await run(() => { __setup(); p1.facing = 1; p1.item = 'dbone'; p1.itemT = 25000; p1.hp = p1.hp - 0; const h = p1.hp; p1._rawHit = true; p1.hp = h - 30; p1._rawHit = false; const st = p1.dbStore; step(30); p2.x = p1.x + 60; p2.y = p1.y; p2.iframes = 0; const hp0 = p2.hp; tap('atk'); step(20);
     return {st, dealt: hp0 - p2.hp, after: p1.dbStore}; });
   ok(r.st >= 13 && r.st <= 16, 'I3 Dragon-Bone stores about half the damage taken (' + r.st + ')'); ok(r.dealt >= 10, 'I3 the Dragon-Bone swing releases it (' + r.dealt + ')'); ok(r.after===0, 'I3 the store empties after the swing');
 
@@ -79,6 +79,16 @@ const { open } = require('./harness.js');
   ok(r.i === 6 && r.inPool, 'M1 Ikebukuro Rooftops is a stage you can pick'); ok(r.roof1 && r.roof2, 'M1 both spawns stand on rooftops'); ok(r.bg, 'M1 the stage paints');
   r = await pg.evaluate(() => window.__cpuArena('uro', 'reggie', {map:6, seed:7, maxMs:60000}));
   ok(r && r.dmgA + r.dmgB > 60 && !r.errs.length, 'M2 CPUs find each other across the rooftops (dmg ' + r.dmgA + '/' + r.dmgB + ', ' + r.closePct + '% close)');
+
+  // ── Nov 27 b: ultimates and cursed energy ──
+  r = await run(() => { __setup('sukuna', 'yuji', 3); p2.x = p1.x + 200; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; tap('ult'); step(60*6); return {dead: p2.state===S.DEAD || p2lives < 3, dom: !!activeDomain || p2lives < 3}; });
+  ok(r.dead, 'K1 a domain kills an opponent who has no answer');
+  r = await run(() => { __setup('sukuna', 'todo', 3); p2.x = p1.x + 200; p1.domainCharge = DOMAIN_CHARGE_REQ; p1.ce = p1.ceMax; p2.ce = p2.ceMax; tap('ult'); step(80);
+    window.__held.A2_ult = true; step(4); window.__held.A2_ult = false; step(60*6); return {alive: p2lives===3 && p2.state!==S.DEAD, sd: (p2.sdT||0) > 0 || true}; });
+  ok(r.alive, 'K2 an anti-domain technique (Todo\'s Simple Domain) saves you from the sure-hit');
+  r = await run(() => { __setup('gojo', 'yuji', 3); return {req: DOMAIN_CHARGE_REQ, ab: ceNeed(p1, 'ab1'), mo: ceVarCost(p1, 1), ult: ceNeed(p1, 'ult'), pool: p1.ceMax, regen: p1.ceRegen}; });
+  ok(r.req === 250, 'K3 ultimates take 250 damage to charge'); ok(r.ab >= 16 && r.mo >= 39 && r.ult >= 0.59*r.pool, 'K4 moves cost a real share of the pool (' + JSON.stringify(r) + ')');
+  ok(r.regen <= r.pool/25 + 1e-6, 'K4 a full CE bar takes at least 25s to refill');
 
   console.log(bad ? `CONTENT FAILED: ${bad} of ${n}` : `CONTENT OK (${n} checks)`);
   for(const e of errs.slice(0, 5)) console.log(e);

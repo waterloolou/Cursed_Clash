@@ -373,7 +373,7 @@ canvas {
           <tr><td>Q</td><td>Maximum: Uzumaki</td><td>Charge (aim with up / down), then release a crushing spiral of cursed spirits that pierces through everything: 22 damage, bores a tunnel. 6s cooldown.</td></tr>
           <tr><td>E</td><td>Cursed Spirit</td><td>Releases a crawling cursed spirit that hunts the opponent over terrain and bites for 10 + a short stun. 5.2s cooldown.</td></tr>
           <tr><td>R</td><td>Anti-Gravity System <em>(super, 40)</em></td><td>Everyone nearby is flung into the air, then slammed down for 20.</td></tr>
-          <tr><td>F</td><td>Womb Profusion <em>(domain, 150)</em></td><td>Crushing gravity: the opponent moves at 40% speed, can barely jump, and takes 6 damage every 1.5s.</td></tr></table>
+          <tr><td>F</td><td>Womb Profusion <em>(domain, 250)</em></td><td>Crushing gravity: the opponent moves at 40% speed, can barely jump, and takes 6 damage every 1.5s.</td></tr></table>
         <h2>Binding vows</h2>
         <p>Buy vows in the shop, then bind up to <b>two</b> in your Loadout before a match.</p>
         <table><tr><th>Vow</th><th>Unlocks at</th><th>Trade</th></tr>
@@ -496,6 +496,7 @@ canvas {
           <li><b>Evasive</b> (like JJS): a thin meter under your CE bar fills over time and when you get hit. When it's full, press <b>dash</b> (online) or <b>down + jump</b> (one keyboard) while you're stunned, knocked down or frozen to burst free with a moment of invincibility. Doesn't work against a domain's sure-hit or Rika's grab (mash for that).</li>
           <li><b>Black Flash</b> (Oct 17): when you throw a combo finisher there's a chance (25%; 40% for Yuji, Todo and Mahito) a red ring pops up on the opponent. The finisher waits while it closes: press attack as it meets the inner circle and it lands as a <b>BLACK FLASH</b> (×2.5 damage, CE refill, domain charge). Anyone can Black Flash now.</li>
           <li><b>Anti-domain</b>: when an enemy domain is up or being cast, a prompt appears over you — just press your ultimate key (one keyboard too). Attack + ultimate still works.</li>
+          <li><b>Ultimates are rare and decisive</b> (Nov 27): the ultimate bar fills after <b>250 damage dealt</b> (was 150), and damage you take adds a quarter of itself — about one per match. In return they win fights: a <b>domain's sure-hit kills</b> an opponent who stays in it unprotected for <b>3.5 seconds</b> after it opens. The answers, as in the manga: an <b>anti-domain technique</b> (Simple Domain, Hollow Wicker Basket, Falling Blossom Emotion, Domain Amplification — using one at any time during that domain cancels the kill), <b>your own domain</b> (a clash), or killing the caster first. Aimed ultimates (Hollow Purple, Maximum Granite Blast, Bird Strike, the Truck…) <b>kill on a clean hit</b>; the others are long, powerful buffs.</li>
           <li><b>Casting a domain</b> spends the bar right away. For the first <b>third of the hand sign</b> you can be interrupted (Mahito: almost all of it); after that you're untouchable until it opens. Once it's open you can be hit as normal (except Higuruma, who can't be hurt during his trial).</li>
           <li>If your domain gets <b>cancelled</b> — the cast is interrupted, you lose a clash, it's shattered by the Inverted Spear, or you die mid-domain — you get <b>50% of the domain bar back</b>.</li>
           <li><b>Dash</b> (online, Oct 23): a <b>6s cooldown</b> — but the moment your Evasive meter fills up, the dash comes back too. A small DASH bar sits at the end of the Evasive line.</li>
@@ -513,36 +514,36 @@ canvas {
         <h2>Cursed energy</h2>
         <p>Every fighter has a <b>cursed energy (CE) bar</b> under their health bar that refills on its own.</p>
         <ul>
-          <li><b>Regular moves cost a little</b>: 3–8 CE each (cooldowns are 3/4 of the original). <b>Melee moves are free</b> — punches, Yuji's Divergent Combo, Yuta's sword and Cursed Fist, Todo's Haymaker, Higuruma's Hammer Hit, Mei Mei's axe and Naoya's Frame Barrage. <b>Changing your weapon costs CE</b> (Higuruma's Hammer Size: 5). Supers that charge from damage and your <b>domain / ultimate</b> (150-damage charge) are free.</li>
-          <li><b>Maximum Output</b> (online <b>V</b>; one keyboard <b>E</b> / <b>I</b>; your aura lights up while it's on): ability 1 / 2 fire their Maximum Output versions, which cost <b>18 CE</b> each (plus a 6s cooldown). Gojo's and Jogo's ultimate key fires a Maximum Output ultimate instead (see their pages). Your super and domain still work. Only one Maximum Output move per fighter can be blocked; the other — and every super and ultimate — can only be countered with a perfect block. Each fighter's two moves are listed on their wiki page.</li>
-          <li><b>Supers and ultimates cost CE too</b> (Oct 17): a super costs 12% of your pool (12–35 CE), an ultimate 25% and a domain 40%. Melee moves stay free.</li>
+          <li><b>Moves cost a real share of your pool</b> (Nov 27): an ability costs about <b>24 CE</b> (17–34, more for long-cooldown moves) — the same for everyone, so a bigger pool really does mean more moves, and cooldowns are 3/4 of the original. <b>Melee moves are free</b> — punches, Yuji's Divergent Combo, Yuta's sword and Cursed Fist, Todo's Haymaker, Higuruma's Hammer Hit, Mei Mei's axe and Naoya's Frame Barrage. <b>Changing your weapon costs CE</b> (Higuruma's Hammer Size). CE refills <b>30% slower</b> than before, and never faster than a full bar in 25 seconds.</li>
+          <li><b>Maximum Output</b> (online <b>V</b>; one keyboard <b>E</b> / <b>I</b>; your aura lights up while it's on): ability 1 / 2 fire their Maximum Output versions, which cost <b>40 CE</b> each and have a <b>10s cooldown</b> (Gojo 13s). Using one also puts the other on at least a 5s cooldown, so you can't alternate between them (Nov 27). Gojo's and Jogo's ultimate key fires a Maximum Output ultimate instead (see their pages). Your super and domain still work. Only one Maximum Output move per fighter can be blocked; the other — and every super and ultimate — can only be countered with a perfect block. Each fighter's two moves are listed on their wiki page.</li>
+          <li><b>Supers and ultimates cost CE too</b> (Oct 17): a super costs 50 CE, an ultimate 40% of your pool and a domain 60% (Nov 27). Melee moves stay free.</li>
           <li>A few things use CE their own way: anti-domain techniques (10), Sukuna's Dismantle chain and Spider Web, Mahito's Distorted Killing form and Yuki's extreme mass (both drain it over time), and the Reverse Cursed Technique feat.</li>
           <li><b>Black Flash</b> (anyone, from the finisher ring): your CE refills <b>250% faster</b> for 10 seconds afterwards.</li>
           <li>Hakari's <b>jackpot</b> gives him infinite cursed energy. The <b>Inverted Spear of Heaven</b> drains 30 CE per hit. Upgrades: <b>Six Eyes</b> and <b>Cursed Energy Flow</b> refill it faster.</li>
         </ul>
         <table><tr><th>Fighter</th><th>Max CE</th><th>Refill</th></tr>
-          <tr><td>Sukuna ★</td><td>230</td><td>24/s</td></tr>
-          <tr><td>Gojo ★</td><td>220</td><td>26/s</td></tr>
-          <tr><td>Yuji</td><td>110</td><td>5/s</td></tr>
-          <tr><td>Yuta ★</td><td>480</td><td>14/s</td></tr>
-          <tr><td>Mechamaru</td><td>420</td><td>12/s</td></tr>
-          <tr><td>Todo</td><td>100</td><td>5/s</td></tr>
-          <tr><td>Choso</td><td>110</td><td>5/s</td></tr>
-          <tr><td>Higuruma</td><td>110</td><td>5/s</td></tr>
-          <tr><td>Hakari</td><td>120</td><td>5/s</td></tr>
-          <tr><td>Mei Mei</td><td>110</td><td>5/s</td></tr>
-          <tr><td>Jogo ★</td><td>200</td><td>8/s</td></tr>
-          <tr><td>Dagon ★</td><td>190</td><td>7/s</td></tr>
-          <tr><td>Hanami ★</td><td>190</td><td>7/s</td></tr>
-          <tr><td>Mahito ★</td><td>180</td><td>8/s</td></tr>
-          <tr><td>Takaba</td><td>90</td><td>4/s</td></tr>
-          <tr><td>Naoya</td><td>130</td><td>6/s</td></tr>
-          <tr><td>Naoya (curse) ★</td><td>220</td><td>8/s</td></tr>
-          <tr><td>Megumi</td><td>150</td><td>7/s</td></tr>
-          <tr><td>Meguna (Sukuna) ★</td><td>240</td><td>22/s</td></tr>
-          <tr><td>Yuki ★</td><td>260</td><td>13/s</td></tr>
-          <tr><td>Kenjaku (feat) ★</td><td>220</td><td>9/s</td></tr></table>
-        <p>★ = special grade (sorcerer or curse): much bigger pools. Yuta and Mechamaru have by far the biggest reserves; Gojo (Six Eyes) and Sukuna refill several times faster than anyone else; Takaba has the smallest pool. Moves are expensive — a normal fighter can only fire two or three in a row.</p>
+          <tr><td>Sukuna ★</td><td>230</td><td>9.2/s</td></tr>
+          <tr><td>Gojo ★</td><td>220</td><td>8.8/s</td></tr>
+          <tr><td>Yuji</td><td>110</td><td>3.5/s</td></tr>
+          <tr><td>Yuta ★</td><td>480</td><td>9.8/s</td></tr>
+          <tr><td>Mechamaru</td><td>420</td><td>8.4/s</td></tr>
+          <tr><td>Todo</td><td>100</td><td>3.5/s</td></tr>
+          <tr><td>Choso</td><td>110</td><td>3.5/s</td></tr>
+          <tr><td>Higuruma</td><td>110</td><td>3.5/s</td></tr>
+          <tr><td>Hakari</td><td>120</td><td>3.5/s</td></tr>
+          <tr><td>Mei Mei</td><td>110</td><td>3.5/s</td></tr>
+          <tr><td>Jogo ★</td><td>200</td><td>5.6/s</td></tr>
+          <tr><td>Dagon ★</td><td>190</td><td>4.9/s</td></tr>
+          <tr><td>Hanami ★</td><td>190</td><td>4.9/s</td></tr>
+          <tr><td>Mahito ★</td><td>180</td><td>5.6/s</td></tr>
+          <tr><td>Takaba</td><td>90</td><td>2.8/s</td></tr>
+          <tr><td>Naoya</td><td>130</td><td>4.2/s</td></tr>
+          <tr><td>Naoya (curse) ★</td><td>220</td><td>5.6/s</td></tr>
+          <tr><td>Megumi</td><td>150</td><td>4.9/s</td></tr>
+          <tr><td>Meguna (Sukuna) ★</td><td>240</td><td>9.6/s</td></tr>
+          <tr><td>Yuki ★</td><td>260</td><td>9.1/s</td></tr>
+          <tr><td>Kenjaku (feat) ★</td><td>220</td><td>6.3/s</td></tr></table>
+        <p>★ = special grade (sorcerer or curse): much bigger pools. Yuta and Mechamaru have by far the biggest reserves; Gojo (Six Eyes) and Sukuna refill fastest — but since Nov 27 no one refills a full bar in under 25 seconds; Takaba has the smallest pool. A full bar is about 6–8 abilities, then you fight with your fists while it comes back.</p>
         <h2>Charge meters</h2>
         <ul>
           <li><b>Super</b> (Fuga, Hollow Purple, Copy, Puppet, Imaginary Brother, Slicing Exorcism) — usually <b>40</b> damage dealt.</li>
@@ -612,7 +613,7 @@ canvas {
           <tr><td>Q</td><td>Dismantle</td><td>A fast slicing projectile, 14 damage and a knockdown. In the air you hang for a moment and aim it up or down. <b>Chain:</b> if it hits, press Q again within 1.5s to fire another one right away for 10 CE — each link does <b>15% less damage</b>, at most 3 extra links, and each one knocks them further away. <b>When a chain ends, both Dismantle and Cleave go on a very long cooldown</b>: about 10s after one link, 16s after two, 22s after three. 6s base cooldown (4.5s after the CE cut).</td></tr>
           <tr><td>E</td><td>Cleave</td><td>Point-blank, same height only: if the nearest foe is within ~110px he steps right in and reaches out — a 0.26s window where they can dash away, jump, or perfect-block it (a plain block takes 6). If it grabs, he holds them while six slashes land for 18 total, and the last slash throws them away (no free follow-up off the stun). 5.2s cooldown. <b>In the air:</b> Aerial Cleave, a diving cross-slash that spikes the target into the ground for 20.</td></tr>
           <tr><td>R</td><td>Fuga <em>(super, 40)</em></td><td>A 1.4s bow draw: aim with up / down (left / right turns him around) along the dotted guide. Only the first 0.3s can be interrupted — after that he's unstoppable. Then a flame arrow: 55 damage, fire-pillar explosion. Explodes on walls and terrain too.</td></tr>
-          <tr><td>F</td><td>Malevolent Shrine <em>(domain, 150)</em></td><td>10 seconds. The shrine rises, slashes rain across the arena (and through the terrain), and the opponent takes 4 damage per second.</td></tr>
+          <tr><td>F</td><td>Malevolent Shrine <em>(domain, 250)</em></td><td>10 seconds. The shrine rises, slashes rain across the arena (and through the terrain), and the opponent takes 4 damage per second.</td></tr>
           <tr><td>Passive</td><td>Spider Web</td><td>Press Dismantle and Cleave at the same time with 70% CE or more: a web of slashes rips through the ground ahead (260px, 24 damage — more than Dismantle, less than Cleave). Costs 45 CE, needs both moves off cooldown and has its own <b>14s cooldown</b>. Runs 4% faster.</td></tr>
         </table>
       </section>
@@ -626,7 +627,7 @@ canvas {
           <tr><td>E</td><td>Reversal Red</td><td>A fast red orb that blasts the target away for 19. 6.4s cooldown.</td></tr>
           <tr><td>R</td><td>Hollow Purple <em>(super, 50)</em></td><td>1.5s to merge Red and Blue (aim with up / down), then a slow orb that deals 45 and bores a round tunnel through everything in its path.</td></tr>
           <tr><td>F <em>(Max Output)</em></td><td>Hollow Purple: 200%</td><td>With Maximum Output on, the ultimate is renamed <b>Hollow Purple: 200%</b> (shown on the bar) and fires instead of the domain: needs a full ultimate bar and 80 CE, a slightly longer merge, then a colossal orb <b>4× the size of a normal Purple</b> that tunnels just as wide and deals <b>170</b>. His Maximum Output moves recharge in 9s (others: 6s).</td></tr>
-          <tr><td>F</td><td>Infinite Void <em>(domain, 150)</em></td><td>10 seconds of total lock-down: inside the Void the opponent <b>can't move, jump or fight at all</b> — the only way out is an anti-domain technique (Simple Domain, Falling Blossom Emotion, Domain Amplification…). Deals no damage by itself — use the time.</td></tr>
+          <tr><td>F</td><td>Infinite Void <em>(domain, 250)</em></td><td>10 seconds of total lock-down: inside the Void the opponent <b>can't move, jump or fight at all</b> — the only way out is an anti-domain technique (Simple Domain, Falling Blossom Emotion, Domain Amplification…). Deals no damage by itself — use the time.</td></tr>
           <tr><td>Movement</td><td>Infinity Float</td><td>Hold jump while falling to drift down slowly.</td></tr>
         </table>
       </section>
@@ -656,7 +657,7 @@ canvas {
           <tr><td>E</td><td>Cursed Energy Discharge</td><td>A quick wind-up, then a burst of raw cursed energy all around him (150px): 12 damage and a launch, and it chips the terrain. Costs 25 CE. 6s cooldown. (Replaced Metal Arm.)</td></tr>
           <tr><td>R</td><td>Summon Rika <em>(special, 30 damage)</em></td><td><b>Every hit Yuta lands</b> charges it (30 damage). Rika follows Yuta for 45s as her own fighter with <b>50 HP</b> (Oct 23, was 75) (<b>every attack can hit her</b> — punches, projectiles and area moves — and she's dispelled at 0; she flies, so she never gets stuck). Press R again while she's out to switch her <b>mode</b> (side bar): <b>Offensive</b> — she slams (10) and bites (6) the opponent. <b>Defensive</b> — she stays between you: enemy projectiles stop at her (she takes the hit) and she shoves the opponent back. <b>Support</b> — she grabs a stunned opponent for 2.5s, and <b>jump in the air</b> to have her come under Yuta and throw him high (3s cooldown).</td></tr>
           <tr><td>Max Output</td><td>Copy · True Love Beam</td><td><b>Copy</b>: copies one of the opponent's moves and uses it on the spot. Your best combo since the last copy decides which (<b>10+</b> → their ability 1, <b>30+</b> → ability 2, <b>50+</b> → super — never their F ultimate) — <b>and Rika must have damaged them</b> since the last copy. <b>True Love Beam</b>: needs Rika out and 100 CE; a 1.4s charge (can be interrupted), then a full-map beam for 85 that erases the terrain in its path. 20s cooldown.</td></tr>
-          <tr><td>F</td><td>Authentic Mutual Love <em>(domain, 150)</em></td><td>15 seconds. <b>The opponent can still move and fight</b> inside it. Katanas lie across the map and new ones keep appearing (every 2.5s, up to 6): attack next to one to grab and throw it (6 damage, +1 charge). Every katana he picks up makes him <b>20% faster for 5s</b> (stacks up to +60%) and <b>loads a random ability from the roster into his next punch</b> — punch to fire it. Four charges unlock <b>Jacob's Ladder</b> (press F): a beam that takes 80% of the opponent's max HP (can't kill).</td></tr>
+          <tr><td>F</td><td>Authentic Mutual Love <em>(domain, 250)</em></td><td>15 seconds. <b>The opponent can still move and fight</b> inside it. Katanas lie across the map and new ones keep appearing (every 2.5s, up to 6): attack next to one to grab and throw it (6 damage, +1 charge). Every katana he picks up makes him <b>20% faster for 5s</b> (stacks up to +60%) and <b>loads a random ability from the roster into his next punch</b> — punch to fire it. Four charges unlock <b>Jacob's Ladder</b> (press F): a beam that takes 80% of the opponent's max HP (can't kill).</td></tr>
           <tr><td>Movement</td><td>Special-Grade Speed</td><td>The fastest runner on the roster: 18% faster.</td></tr>
         </table>
       </section>
@@ -671,7 +672,7 @@ canvas {
           <tr><td>E</td><td>Mini Ultra Cannon</td><td>A short charge (aim with up / down), then a cannon blast that reaches 260px straight through walls: 16 damage, big knockback, blows a cone out of the terrain. Works mid-flight. 4.9s cooldown.</td></tr>
           <tr><td>R</td><td>Summon Puppet <em>(super, 40)</em></td><td>A computer-controlled Mechamaru (20 HP; Oct 23, was 30) fights beside you for 20s with melee, Ultra Spin and flight. <b>Press R again while it's out to swap bodies</b> — you take over the puppet's position and it takes yours (1.5s cooldown).</td></tr>
           <tr><td>Click + F <em>(online)</em></td><td>Simple Domain (Sealed)</td><td>Kokichi never trained in New Shadow Style — he watched Miwa use Simple Domain and sealed his own copies into the mech. 6 seconds of protection from domain sure-hits, castable even while a domain has you stunned. Only <b>4 charges per match</b>.</td></tr>
-          <tr><td>F</td><td>Ultimate Mechamaru: Mode Absolute <em>(domain, 150)</em></td><td>Sink into the ground and burst out in a giant mech for 20s. Takes half damage and can't be stunned or knocked back. <b>Q</b> Pigeon Viola: six big homing lasers (5 each) that bore straight through walls. <b>E</b> Ultra Cannon: a 420px blast for 38 that tears through terrain. <b>Attack</b>: mech punch for 7. <b>Jump</b>: jet-jump up through ceilings. <b>Down</b>: stomp through the floor (it also falls through any opening). When time runs out the mech overloads (20 damage nearby) and <b>Mechamaru dies</b>.</td></tr>
+          <tr><td>F</td><td>Ultimate Mechamaru: Mode Absolute <em>(domain, 250)</em></td><td>Sink into the ground and burst out in a giant mech for 20s. Takes half damage and can't be stunned or knocked back. <b>Q</b> Pigeon Viola: six big homing lasers (5 each) that bore straight through walls. <b>E</b> Ultra Cannon: a 420px blast for 38 that tears through terrain. <b>Attack</b>: mech punch for 7. <b>Jump</b>: jet-jump up through ceilings. <b>Down</b>: stomp through the floor (it also falls through any opening). When time runs out the mech overloads (20 damage nearby) and Mechamaru is <b>thrown clear of the wreck</b> (Nov 27: he used to die).</td></tr>
           <tr><td>Movement</td><td>Boost On</td><td>Tap jump for a short hop; hold it on the ground to charge the jets, then fly freely for a few seconds — up to <b>300px above where he lifted off</b> (Oct 27; Geto's stingray: 200px).</td></tr>
         </table>
       </section>
@@ -685,7 +686,7 @@ canvas {
           <tr><td>E</td><td>Boogie Woogie</td><td>Clap to swap places with the opponent (about two-thirds of a screen of range). <b>Todo turns to face them, but they keep facing the way they were</b> — so they end up with their back to him — and they're <b>stunned for 0.75s</b> (Oct 27, was 1.5s; at most once every 6s), long enough to start a combo. Any of their attacks still in the air now fly at <b>them</b>. Online, click an item or fighter first to swap with it instead. 4.5s cooldown.</td></tr>
           <tr><td>R</td><td>Imaginary Brother <em>(super, 40)</em></td><td>Todo's "best friend" — a glowing imaginary Yuji — appears and glides straight through walls at the opponent, then lands a tag-team combo: 4 + 4 + a 9-damage launcher, which also resets Boogie Woogie. Lasts up to 6s. Hold <b>S</b> while pressing <b>E</b> to Boogie Woogie with your brother instead of the opponent.</td></tr>
           <tr><td>Click + F <em>(online)</em></td><td>Simple Domain</td><td>8 seconds of protection from domain sure-hits: no shrine damage, no Infinite Void stun, no katana throws or Jacob's Ladder, and Higuruma's execution is blocked. Can be cast while a domain has you stunned. 16.5s cooldown.</td></tr>
-          <tr><td>F</td><td>Vibraslap <em>(ultimate, 150)</em></td><td>His prosthetic hand from the Shinjuku Showdown: it sets off Boogie Woogie without a clap. For 20 seconds Boogie Woogie has <b>no cooldown</b> — clap as fast as you like to juggle positions, dodge everything and turn their projectiles back on them.</td></tr>
+          <tr><td>F</td><td>Vibraslap <em>(ultimate, 250)</em></td><td>His prosthetic hand from the Shinjuku Showdown: it sets off Boogie Woogie without a clap. For 20 seconds he hits <b>50% harder</b> (Nov 27), and Boogie Woogie has <b>no cooldown</b> — clap as fast as you like to juggle positions, dodge everything and turn their projectiles back on them.</td></tr>
           <tr><td>Max Output</td><td>Grab &amp; Slam · Shoulder Tackle</td><td><b>Grab &amp; Slam</b> (Oct 23, replaces Feint Clap): grabs the foe right in front of him — even one who's knocked down — hoists them over his head and slams them into the ground in front of him: 12 and a knockdown. Can't be blocked. 9s cooldown. <b>Shoulder Tackle</b> (blockable): charges up to 230px; the first foe in his path (even one knocked down) takes 12 and is sent flying.</td></tr>
           <tr><td>Movement</td><td>Heavyweight Landing</td><td>A bit slower, but landing from a high fall cracks the ground and stuns anyone close (5 damage).</td></tr>
         </table>
@@ -700,7 +701,7 @@ canvas {
           <tr><td>E</td><td>Convergence</td><td>Create a blood orb that follows you; press again to detonate it for 12 damage and a knockback. The blood splashes down into <b>blood pools</b> on the floor below — more fuel for Supernova. 4.5s cooldown.</td></tr>
           <tr><td>R</td><td>Slicing Exorcism <em>(super, 40)</em></td><td>A spinning blood ring that bounces off walls up to 4 times, 16 damage per hit.</td></tr>
           <tr><td>Passive</td><td>Bleeding</td><td>Whenever Choso takes damage he leaves a blood pool. Pools stay for the whole match, across rounds, with no limit.</td></tr>
-          <tr><td>F</td><td>Supernova <em>(domain, 150)</em></td><td>Every blood pool on the map explodes in a chain, cratering the terrain and hitting anyone nearby. The more he's bled — and the closer the opponent is to the pools — the bigger it gets.</td></tr>
+          <tr><td>F</td><td>Supernova <em>(domain, 250)</em></td><td>Every blood pool on the map explodes in a chain, cratering the terrain and hitting anyone nearby. The more he's bled — and the closer the opponent is to the pools — the bigger it gets.</td></tr>
           <tr><td>Movement</td><td>Blood Rush</td><td>Below half health his blood boils: 20% faster.</td></tr>
         </table>
       </section>
@@ -712,7 +713,7 @@ canvas {
           <tr><td>Q</td><td>Hammer Hit</td><td>Changes with the hammer's size. <b>Normal:</b> a combo of two side swipes and an uppercut (4 + 4 + 7). <b>Long:</b> the handle stretches about 300px and sweeps forward — <b>the whole gavel hurts as it passes</b>: the head hits for 16 and a knockback, the handle for 6. In the air he hangs and sweeps diagonally down. <b>Large:</b> the giant head slams down in front of him: 23 damage, huge knockback, a crater (in the air: Plunging Gavel — it hurts on contact all the way down, then a crater for 14). Cooldown 2.6s / 3.4s / 5.2s by size. Melee: no CE.</td></tr>
           <tr><td>E</td><td>Gavel Throw</td><td>Throws the gavel (hold up or down to angle it). If it hits, the target is stunned and Higuruma rushes them at full speed, smashing through terrain, for a 16-damage finisher. If the hammer is long or large, it shrinks to normal for the throw and grows back once the gavel is gone. 4.5s cooldown.</td></tr>
           <tr><td>R</td><td>Hammer Size <em>(special)</em></td><td>Cycles the hammer: <b>Normal → Long → Large</b>. Changing your weapon costs <b>5 CE</b>.</td></tr>
-          <tr><td>F</td><td>Deadly Sentencing <em>(domain, 150)</em></td><td>Both fighters are put on the stands for a trial. The court <b>confiscates the defendant's ability to jump</b> — for the whole domain and, on a GUILTY verdict, for as long as the executioner's sword lasts. Each gets a row of key prompts; press them in order. A wrong key locks you out for half a second. If Higuruma finishes first, the verdict is <b>GUILTY</b>. If the defense finishes first, or the clock runs out with a tie, it's <b>NOT GUILTY</b>.</td></tr>
+          <tr><td>F</td><td>Deadly Sentencing <em>(domain, 250)</em></td><td>Both fighters are put on the stands for a trial. The court <b>confiscates the defendant's ability to jump</b> — for the whole domain and, on a GUILTY verdict, for as long as the executioner's sword lasts. Each gets a row of key prompts; press them in order. A wrong key locks you out for half a second. If Higuruma finishes first, the verdict is <b>GUILTY</b>. If the defense finishes first, or the clock runs out with a tie, it's <b>NOT GUILTY</b>.</td></tr>
           <tr><td>Verdict</td><td>Executioner's Sword</td><td>On a guilty verdict Higuruma holds the Executioner's Sword for 20 seconds: longer reach, and <b>any</b> melee hit kills instantly. An anti-domain technique (Simple Domain, Hollow Wicker Basket, Falling Blossom Emotion) blocks the execution.</td></tr>
           <tr><td>Movement</td><td>Objection Step</td><td>Double-tap left or right to quick-step a short distance (free, 1.1s apart).</td></tr>
           <tr><td>Click + F <em>(online)</em></td><td>Domain Amplification</td><td>Like he used against Sukuna: 5s of immunity to domain sure-hits and 30% less damage taken, but no abilities while it's up. Press again to drop it early. 15s cooldown.</td></tr>
@@ -726,7 +727,7 @@ canvas {
           <tr><td>Q</td><td>Pachinko Balls</td><td>Fires a spread of 6 steel balls that arc and bounce off walls and floors. 4 damage each with a tiny flinch. <b>Every jackpot he hits adds one more ball</b> for the rest of the match (up to 12). 3.2s cooldown.</td></tr>
           <tr><td>E</td><td>Shutter Doors</td><td>Metal shutters <b>auto-aim</b>: they slam shut on the nearest opponent within 340px (either side) — 12 damage, trapped for 1s — and the closed doors' <b>top frame is a platform</b> anyone can stand and jump on for 2.6s. With nobody in range he raises a <b>shutter wall</b> in front of him instead: solid for 3.5s, climb it, stand on it, jump off it. 4.9s cooldown.</td></tr>
           <tr><td>R</td><td>Rough Energy Punch <em>(special, 40)</em></td><td>A charged cursed-energy punch: 35 damage and sends the target flying across the map.</td></tr>
-          <tr><td>F</td><td>Idle Death Gamble <em>(domain, 150)</em></td><td>The entire map becomes his domain for 25s, with no frame lock. Every 5s the reels roll: a <b>15%</b> chance of 7-7-7, and every miss raises the next roll by 6% (Increased Probability), so roll 5 is 39%. <b>Jackpot Continuation:</b> when a jackpot runs out, the reels spin again — 50% to keep the rush going for another 15s (full heal), then 36%, 26% (up to 3 continuations).</td></tr>
+          <tr><td>F</td><td>Idle Death Gamble <em>(domain, 250)</em></td><td>The entire map becomes his domain for 25s, with no frame lock. Every 5s the reels roll: a <b>15%</b> chance of 7-7-7, and every miss raises the next roll by 6% (Increased Probability), so roll 5 is 39%. <b>Jackpot Continuation:</b> when a jackpot runs out, the reels spin again — 50% to keep the rush going for another 15s (full heal), then 36%, 26% (up to 3 continuations).</td></tr>
           <tr><td>Jackpot</td><td>Fever</td><td>Instant full heal, and he <b>can't die for 30 seconds</b> (health stops at 1). Infinite CE, and his moves change for the whole fever: <b>Q Fever Rush</b> (lunges in with five quick punches, 3 each, and a launching finisher for 7; 2.2s cooldown), <b>E Ball Storm</b> (12 golden pachinko balls rain down on the opponent, 4 each; 3.8s cooldown) and <b>R Jackpot Leap</b> (2 uses): rocket into the air, then crash down on the opponent for 45 damage in a huge radius. The domain closes once the jackpot hits.</td></tr>
           <tr><td>Movement</td><td>Fever</td><td>Runs 16% faster and jumps 10% higher; during a jackpot he runs 45% faster and jumps 28% higher.</td></tr>
         </table>
@@ -739,7 +740,7 @@ canvas {
           <tr><td>Q</td><td>Axe Chop</td><td>An overhead chop straight down in front of her: 20 damage and the target is floored. Hits on airborne targets spike them into the ground. 3.4s cooldown.</td></tr>
           <tr><td>E</td><td>Axe Spin</td><td>She spins with the axe while drifting forward: three hits all around her (7 each); the last one knocks them away. Slows her fall in the air. 4.5s cooldown.</td></tr>
           <tr><td>R</td><td>Ui Ui</td><td>Press R to place Ui Ui where she's standing. He stays there for good: press R again to teleport to him as often as you like, with <b>no cooldown</b>. Hold <b>down</b> + R to move him to where you are now. He's only lost if Mei Mei dies (he carries over to the next round if she survives) or if the opponent damages him with a punch or projectile; then it takes 12s before she can call him again.</td></tr>
-          <tr><td>F</td><td>Bird Strike <em>(super, 150)</em></td><td>Summons a crow you steer with the movement keys while Mei Mei stands still. Press F again and it dives in a straight line until it hits someone, then bursts into a <b>sphere of cursed energy</b> that sucks everything nearby toward its core: <b>90 damage</b> on a direct hit (less to anyone caught nearby). It dives on its own after 6s, or if Mei Mei is hit.</td></tr>
+          <tr><td>F</td><td>Bird Strike <em>(super, 250)</em></td><td>Summons a crow you steer with the movement keys while Mei Mei stands still. Press F again and it dives in a straight line until it hits someone, then bursts into a <b>sphere of cursed energy</b> that sucks everything nearby toward its core: <b>100 damage</b> on a direct hit — a kill (Nov 27; 35 to anyone caught nearby). It dives on its own after 6s, or if Mei Mei is hit.</td></tr>
           <tr><td>Movement</td><td>Axe Momentum</td><td>Keeps full running speed while swinging her axe.</td></tr>
           <tr><td>Click + F <em>(online)</em></td><td>Ui Ui: Simple Domain</td><td>Ui Ui raises a box-shaped Simple Domain around himself for 6s; while Mei Mei stands inside it she's immune to domain sure-hits. Needs Ui Ui placed. 15s cooldown.</td></tr>
         </table>
@@ -753,7 +754,7 @@ canvas {
           <tr><td>E</td><td>Flame Dash</td><td>Dashes forward through the opponent: 6 damage and they catch fire (2 damage every 0.5s for 3s). 6s cooldown.</td></tr>
           <tr><td>R</td><td>Lava Mound <em>(super, 40)</em></td><td>Places a small mound in front of him (up to 3 at once). <b>Mounds stay forever</b> until the opponent steps on one — it erupts into a tower of fire: 26 damage, a launch, burning, and it leaves <b>lava ground</b> behind. A mound <b>can't go off while it's in water</b> (Dagon's counter). It's a trap: after it's placed it slowly turns almost invisible — only a few embers rising off it give it away. <b>Zoner rule:</b> it stays until a domain opens, its counter removes it, or its owner dies.</td></tr>
           <tr><td>F <em>(Max Output)</em></td><td>Maximum: Meteor</td><td>With Maximum Output on, the ultimate key drops a <b>giant meteor</b> instead of the domain: needs a full ultimate bar and 70 CE. After a 0.9s warning it lands on the opponent — <b>38 damage</b>, burning, a 520px blast, a huge crater, and three strips of lava ground.</td></tr>
-          <tr><td>F</td><td>Coffin of the Iron Mountain <em>(domain, 150)</em></td><td>The inside of a volcano for 10 seconds: the opponent takes constant burning damage, and lava geysers keep erupting under them (10 each, launches).</td></tr>
+          <tr><td>F</td><td>Coffin of the Iron Mountain <em>(domain, 250)</em></td><td>The inside of a volcano for 10 seconds: the opponent takes constant burning damage, and lava geysers keep erupting under them (10 each, launches).</td></tr>
           <tr><td>Movement</td><td>Volcanic Body</td><td>Immune to burning and 5% faster.</td></tr>
           <tr><td>Click + F <em>(online)</em></td><td>Domain Amplification</td><td>Like he used against Gojo in Shibuya: 5s of immunity to domain sure-hits and 30% less damage taken, but no abilities while it's up. Press again to drop it early. 15s cooldown.</td></tr>
         </table>
@@ -767,7 +768,7 @@ canvas {
           <tr><td>E</td><td>Water Jet</td><td>A short charge (aim with up / down), then a high-pressure jet of water: 10 damage and a knockback. Cuts a line through terrain. 4.5s cooldown.</td></tr>
           <tr><td>R</td><td>Flood <em>(super, 40)</em></td><td>Pours out <b>real water</b> that flows, runs off ledges, falls through holes and <b>piles up</b>. It isn't permanent: <b>every drop can hurt someone 10 times</b>, then it's gone — pour enough and it rises high enough to spill over walls. The <b>deeper</b> the water around someone, the slower they go (down to 30%) and the faster Dagon goes (up to 2×); opponents in it take 2 damage every 0.6s, and anyone else in deep water falls slowly. Dagon jumps 30% higher out of his own water. Water <b>puts out Jogo's lava</b> (making steam) and stops his mounds; Hanami's flowers <b>drink it</b>. <b>Zoner rule:</b> it stays until a domain opens, its counter removes it, or its owner dies. Charges from 40 damage dealt, like every super.</td></tr>
           <tr><td>Max Output</td><td>Octopus body</td><td><b>Only while he's wet</b>: standing in water, or up to <b>6s after he leaves it</b> (he drips while he's soaked; Oct 27). Dry, he <b>can't even turn Maximum Output on</b> (no octopus form), and drying off turns it back off. Turning Maximum Output on transforms Dagon into his huge octopus body. Its two moves: <b>Death Swarm</b> (hold the key to aim with up / down for up to 1.5s, then a stream of 8 fish that home in for 1.5s and fly straight after that, 5 each) and <b>Whirlwind</b> (he spins his tentacles and rockets forward at huge speed: 9 damage and a knockdown to everyone he passes through).</td></tr>
-          <tr><td>F</td><td>Horizon of the Captivating Skandha <em>(domain, 150)</em></td><td>A beach under a bright sky for 10 seconds. Giant fish shikigami keep leaping out from every side at the opponent: 8 damage and a knockback each.</td></tr>
+          <tr><td>F</td><td>Horizon of the Captivating Skandha <em>(domain, 250)</em></td><td>A beach under a bright sky for 10 seconds. Giant fish shikigami keep leaping out from every side at the opponent: 8 damage and a knockback each.</td></tr>
           <tr><td>Movement</td><td>Tidal Body</td><td>A little slower on land, but much faster in his own water — the deeper it is, the faster.</td></tr>
         </table>
       </section>
@@ -779,7 +780,7 @@ canvas {
           <tr><td>Q</td><td>Cursed Buds</td><td>Throws 3 arcing seeds (hold down or up to throw them low or high). Each one that lands deals 7 damage and drains about 8% of the opponent's ultimate / domain bar. 5.2s cooldown.</td></tr>
           <tr><td>E</td><td>Root Grab</td><td>Aim with up / down, then a root lashes out up to 440px. If it catches the opponent it drags them right up to Hanami: 10 damage and a short stun. 6s cooldown.</td></tr>
           <tr><td>R</td><td>Flower Field <em>(super, 40)</em></td><td>A field of flowers blooms on the ground in front of her and stays where it's planted (up to 3 fields) — but it <b>wilts after 30s with nobody standing in it</b>, and after 2.5 minutes at most. Anyone standing in it is stunned briefly and takes 3 damage (once every 2s; Oct 27, was 5). <b>Hanami regenerates 1 HP every 0.7s while standing in her own flowers.</b> The flowers <b>drink Dagon's water</b>; they <b>burn</b> on contact with Jogo's fire. <b>Zoner rule:</b> it stays until a domain opens, its counter removes it, or its owner dies. Charges from 40 damage dealt, like every super.</td></tr>
-          <tr><td>F</td><td>Root Rampage <em>(ultimate, 150)</em></td><td>For 12 seconds a giant root bursts out and follows your <b>mouse</b> (online, your own mouse). The tip hits for 14 and knocks people around. Everything it grows through becomes a root platform anyone can stand on. The roots wither shortly after it ends. Without a mouse over the game, the root hunts the opponent on its own.</td></tr>
+          <tr><td>F</td><td>Root Rampage <em>(ultimate, 250)</em></td><td>For 12 seconds a giant root bursts out and follows your <b>mouse</b> (online, your own mouse). The tip hits for 14 and knocks people around. Everything it grows through becomes a root platform anyone can stand on. The roots wither shortly after it ends. Without a mouse over the game, the root hunts the opponent on its own.</td></tr>
           <tr><td>Max Output</td><td>Thorn Eruption · Wooden Wall</td><td><b>Thorn Eruption</b>: thorns burst out under the opponent after a short warning (10, launches). <b>Wooden Wall</b>: a wall of roots in front of her for 4s — an <b>unbreakable</b> barrier that blocks shots and fighters (anyone can stand on it). It goes away when she dies or a domain opens.</td></tr>
           <tr><td>Movement</td><td>Nature's Spring</td><td>Jumps 10% higher.</td></tr>
           <tr><td>Click + F <em>(online)</em></td><td>Domain Amplification</td><td>Like she used against Gojo in Shibuya: 5s of immunity to domain sure-hits and 30% less damage taken, but no abilities while it's up. Press again to drop it early. 15s cooldown.</td></tr>
@@ -796,7 +797,7 @@ canvas {
           <tr><td>E</td><td>I Really am a Curse!</td><td>A fast dash. If it connects a red ring closes on them: hit E or attack as it meets the inner circle for a <b>Black Flash</b> (18 + 12 soul, huge launch). Miss and he barrels through them: 6 + 10 soul and a knockdown. 6s cooldown.</td></tr>
           <tr><td>R</td><td>Idle Transfiguration <em>(special, 40)</em></td><td>A palm on the soul: <b>50 soul damage</b> and they're reshaped. Charges from 40 damage dealt.</td></tr>
           <tr><td>Max Output</td><td>Spiky Wall · Self-Transfiguration</td><td><b>Spiky Wall</b> (blockable, 2 humans): a wall of spiked flesh from the floor to the ceiling (or the top of the map). Touching it hurts (6), nobody but Mahito can pass, and non-cursed-energy projectiles bounce off; 8s. Hold down with 4+ humans for an <b>omnidirectional Body Repel</b> instead (4 humans, 18 all around him, breaks terrain). <b>Self-Transfiguration</b>: a toggle — 25% faster and 20% higher jumps, but no soul damage while it's on; drains 6 CE a second.</td></tr>
-          <tr><td>F</td><td>Self-Embodiment of Perfection <em>(domain, 150)</em></td><td>Takes 2.4s to cast and he can be interrupted until the very end. Inside it: if your soul is <b>under 30%</b> you explode on the spot; above 30%, <b>one touch from Mahito kills you</b>. Anti-domain techniques hold it off.</td></tr>
+          <tr><td>F</td><td>Self-Embodiment of Perfection <em>(domain, 250)</em></td><td>Takes 2.4s to cast and he can be interrupted until the very end. Inside it: if your soul is <b>under 30%</b> you explode on the spot; above 30%, <b>one touch from Mahito kills you</b>. Anti-domain techniques hold it off.</td></tr>
           <tr><td>F <em>(2 Black Flashes)</em></td><td>Instant Spirit Body of Distorted Killing</td><td>Land <b>two Black Flashes in one life</b> and have <b>75%</b> of the ultimate bar: F becomes his true form for 20s instead of the domain. +50% speed, +10% max HP, <b>no knockback or stun</b>, normal (not reduced, not soul) damage, Maximum Output off. <b>Q Tendril Grab</b>: tendrils pull them in from 420px and a punch sends them flying (11). <b>E Sky Crash</b>: grab, fly up and crash down (24). <b>R Counter</b>: a 0.4s stance — anyone who hits him dies instantly (15s cooldown).</td></tr>
           <tr><td>Evasive</td><td>Head split</td><td>His Evasive bursts him into 5 tiny running heads. Pick one with left / right and press attack (or just wait): they all rush to it and he reforms there. Untouchable the whole time, but no moves.</td></tr>
           <tr><td>Movement</td><td>Soul Malleability</td><td>Walks straight through thin walls (up to ~6 cells thick). After 4 seconds without being hit, regenerates 1 HP every 0.7s.</td></tr>
@@ -810,7 +811,7 @@ canvas {
           <tr><td>Q</td><td>Rock Paper Scissors</td><td>Both fighters freeze and get 1.8s to throw <b>Rock / Paper / Scissors</b> with their own Q / E / R (local: 1 2 3 and L K J). No pick = random. The loser takes <b>30 damage</b> and gets launched — even if that's Takaba. A tie means another round (up to 5). 9s cooldown.</td></tr>
           <tr><td>E</td><td>1000 Years of Death</td><td>Teleports behind the opponent (within 460px) and delivers the infamous poke: 14 damage and a big launch forward. 6.8s cooldown.</td></tr>
           <tr><td>R</td><td>Counter <em>(super, 25)</em></td><td>A 0.45s stance. If <b>anything</b> hits him during it, he takes <b>no damage at all</b>, gets brief invincibility, and a nearby attacker is stunned. Time it right as their attack lands.</td></tr>
-          <tr><td>F</td><td>The Truck <em>(ultimate, 150)</em></td><td>HONK HONK. After a short warning a giant truck drives across the whole map in the opponent's lane, through everything — terrain, puppets, people: 45 damage and a massive launch. Jump to dodge it.</td></tr>
+          <tr><td>F</td><td>The Truck <em>(ultimate, 250)</em></td><td>HONK HONK. After a short warning a giant truck drives across the whole map in the opponent's lane, through everything — terrain, puppets, people: <b>100 damage</b>, a kill if it hits (Nov 27). Jump to dodge it.</td></tr>
           <tr><td>Movement</td><td>Comedian</td><td>12% of hits on him turn into a gag: no damage, just a slide whistle.</td></tr>
         </table>
       </section>
@@ -832,7 +833,7 @@ canvas {
           <tr><td>Q</td><td>Rocket</td><td>Turns into a rocket for 2.4s that you steer with the movement keys. Smashes straight through terrain; 20 damage per hit; press Q again to blow up early (8 more around you). 6s cooldown.</td></tr>
           <tr><td>E</td><td>Frame Field</td><td>Five frames in a row in front of him for 6s. Anyone who walks into one is caught in it. Press E again to detonate them all: 10 each, and <b>22 to anyone caught</b>. 5.3s cooldown.</td></tr>
           <tr><td>R</td><td>24 FPS <em>(super, 40)</em></td><td>Same frame prompt as before.</td></tr>
-          <tr><td>F</td><td>Time Cell Moon Palace <em>(domain, 150)</em></td><td>A black void with a white road winding up to a towering cluster of cells crowned by a giant eye. Projection Sorcery is applied to the target's cells: <b>every motion that breaks 24 fps tears them apart</b> — 2 damage every 0.25s while they move, attack or fall. Standing still is safe. Naoya is 20% faster inside.</td></tr>
+          <tr><td>F</td><td>Time Cell Moon Palace <em>(domain, 250)</em></td><td>A black void with a white road winding up to a towering cluster of cells crowned by a giant eye. Projection Sorcery is applied to the target's cells: <b>every motion that breaks 24 fps tears them apart</b> — 2 damage every 0.25s while they move, attack or fall. Standing still is safe. Naoya is 20% faster inside.</td></tr>
         </table>
       </section>
       <section data-p="megumi">
@@ -843,7 +844,7 @@ canvas {
           <tr><td>Q</td><td>Rabbit Escape</td><td>A swarm of shadow rabbits bursts out where he stands — <b>5 damage and a 0.65s stun</b> to anyone in it — while he blinks 210px back (0.7s invincible) and gets <b>35% faster</b> for 1.7s. The swarm <b>stampedes after him</b> as he runs, slowing anyone in it by 45% and nibbling 2 every 0.4s. 4.5s cooldown.</td></tr>
           <tr><td>E</td><td>Toad</td><td>Two <b>Toads</b> climb out of a shadow pool at his feet and lash their tongues at the nearest foe within 380px (either side). If it connects: 5 damage, and they're <b>dragged in</b> right in front of Megumi and held for a moment — a free follow-up. 5.3s cooldown.</td></tr>
           <tr><td>R</td><td>Divine Dog: Totality <em>(super, 40)</em></td><td>The fused white wolf runs them down anywhere on the map and bites three times: 6 + 6 + 6, the last one a launch.</td></tr>
-          <tr><td>F</td><td>Chimera Shadow Garden <em>(ultimate, 150)</em></td><td>His incomplete domain: shadow floods the floor for 12s. <b>No CE cost and almost no cooldowns</b> (0.8s) on every shikigami, super always ready (up to 2 dogs at once), and he moves 15% faster.</td></tr>
+          <tr><td>F</td><td>Chimera Shadow Garden <em>(ultimate, 250)</em></td><td>His incomplete domain: shadow floods the floor for 12s. <b>No CE cost and almost no cooldowns</b> (0.8s) on every shikigami, super always ready (up to 2 dogs at once), and he moves 15% faster. <b>Nov 27:</b> he also hits 30% harder while it's up.</td></tr>
           <tr><td>Movement</td><td>Ten Shadows</td><td>6% faster than average. <b>Shadow storage:</b> dash (Shift) while holding an item and it sinks into his shadow, its timer paused (on one keyboard, Rabbit Escape does it). Press the pick-up key (<b>G</b>; Enter for local Player 2) to pull it back out. One item at a time.</td></tr>
         </table>
         <h2>Meguna (feat, level 15)</h2>
@@ -853,7 +854,7 @@ canvas {
           <tr><td>Q</td><td>Nue Totality</td><td>A giant Nue flies over the nearest foe and calls down three lightning strikes: 6 each with a short stun. 4.5s cooldown.</td></tr>
           <tr><td>E</td><td>Agito</td><td>The merged shikigami charges forward through terrain, hitting up to three times (5 each), and heals Sukuna 6. 6s cooldown.</td></tr>
           <tr><td>R</td><td>World Cutting Slash <em>(super, 40)</em></td><td>A cut through space itself, 620px long: 30 damage. Can't be blocked, goes through Infinity and Rika.</td></tr>
-          <tr><td>F</td><td>Malevolent Shrine <em>(domain, 150)</em></td><td>Sukuna's domain.</td></tr>
+          <tr><td>F</td><td>Malevolent Shrine <em>(domain, 250)</em></td><td>Sukuna's domain.</td></tr>
           <tr><td>Movement</td><td>King of Curses</td><td>10% faster, jumps 10% higher.</td></tr>
         </table>
       </section>
@@ -865,7 +866,7 @@ canvas {
           <tr><td>Q</td><td>Garuda Grapple</td><td>Garuda shoots out and latches onto the nearest foe within 380px (either side), then reels Yuki in for a flying knee: 7 damage and a stun. With nobody in range it latches 260px ahead and pulls her there — a movement tool. 3.8s cooldown.</td></tr>
           <tr><td>E</td><td>Garuda Throw</td><td>She hurls Garuda like a missile: 10 damage and a knockback. In extreme mass it flies slower but hits like a truck and smashes terrain; in light mass it's faster. 4.5s cooldown.</td></tr>
           <tr><td>R</td><td>Mass Shift <em>(special)</em></td><td>Cycles her mass: <b>Regular</b> (nothing changes) → <b>Extreme</b> (every hit she lands does <b>75% more damage</b>, but she's 28% slower, jumps lower, moves cost 50% more CE and it burns 6 CE a second — at 0 it drops back to regular) → <b>Light</b> (35% faster, jumps 15% higher, moves cost 70% less CE, but only <b>25% damage</b>). Each shift costs <b>50% of her CE and 5 HP</b>.</td></tr>
-          <tr><td>F</td><td>Star Rage: Black Hole <em>(ultimate, 150)</em></td><td>She gives herself so much mass that she collapses into a black hole for 4s. It grows until it has <b>swallowed half the map</b>: it drags in everyone on the map, eats all the terrain inside it, and crushes anyone within its event horizon (3 damage every 0.25s, unblockable), then bursts (8 and a launch). Like in her fight with Kenjaku, it costs her life: <b>Yuki self-destructs when it ends</b> and loses that life, so save it for when it wins the round.</td></tr>
+          <tr><td>F</td><td>Star Rage: Black Hole <em>(ultimate, 250)</em></td><td>She gives herself so much mass that she collapses into a black hole for 4s. It grows until it has <b>swallowed half the map</b>: it drags in everyone on the map, eats all the terrain inside it, and crushes anyone within its event horizon (3 damage every 0.25s, unblockable), then bursts (8 and a launch). Like in her fight with Kenjaku, it costs her life: <b>Yuki self-destructs when it ends</b> and loses that life, so save it for when it wins the round.</td></tr>
           <tr><td>Anti-domain</td><td>Simple Domain: New Shadow Style</td><td>Hold attack + F: 8s of protection from domain sure-hits.</td></tr>
         </table>
       </section>
@@ -877,7 +878,7 @@ canvas {
           <tr><td>Q</td><td>Granite Punch</td><td>A short lunging punch. If it lands he holds them, steps back while his fist charges, then blasts them point-blank: <b>18</b> damage and a huge launch. If it whiffs he's stuck in a long recovery (0.75s). 4.5s cooldown.</td></tr>
           <tr><td>E</td><td>Granite Blast</td><td>A start-up animation at his hand (aim with up / down along the dashed line, left / right turns him around), then a beam 900px long: 18 damage and a knockdown, and it bores through terrain. The beam gets <b>wider</b> with his Output bar. 4.5s cooldown.</td></tr>
           <tr><td>R</td><td>Cursed Energy Output</td><td>Each press pumps <b>+10%</b> into his <b>Output bar</b> (12 CE, 1.2s cooldown). It stays for the rest of this life. At 100% everything he does hits <b>80% harder</b> and his beams are much bigger — but he also takes up to 20% more damage on top of his base +20%.</td></tr>
-          <tr><td>F</td><td>Maximum Granite Blast <em>(ultimate, 150)</em></td><td>A 0.9s charge you aim (up / down, a wide range, with a guide showing how big it is; left / right turns), then a colossal beam across the entire map: 30 damage plus up to 30 more with a full Output bar. <b>Twice as big as before</b> (180px, up to 360px with Output).</td></tr>
+          <tr><td>F</td><td>Maximum Granite Blast <em>(ultimate, 250)</em></td><td>A 0.9s charge you aim (up / down, a wide range, with a guide showing how big it is; left / right turns), then a colossal beam across the entire map: <b>100 damage</b>, a kill if it hits (Nov 27). <b>Twice as big as before</b> (180px, up to 360px with Output).</td></tr>
           <tr><td>Max Output</td><td>Output Burst · Granite Barrage</td><td><b>Output Burst</b> (blockable): 5 <b>homing lasers</b> that curve after the opponent, 5 each. <b>Granite Barrage</b>: three quick beams in a fan, 6 each.</td></tr>
           <tr><td>Movement</td><td>Cursed Energy Output</td><td>The biggest cursed energy pool in the game (320) — but every move costs <b>30% more CE</b> (Output 20 a press). Slightly slower runner, and he <b>takes 20% more damage</b>.</td></tr>
         </table>
@@ -890,7 +891,7 @@ canvas {
           <tr><td>Q</td><td>Re-Creation: Truck</td><td>A re-created delivery truck drives along the ground in front of him, through everyone in its path: <b>11</b> damage and a knockdown (he crashed two trucks into Megumi's gym). 6s cooldown.</td></tr>
           <tr><td>E</td><td>Kitchen Knives</td><td>Three kitchen knives fly out in a narrow fan, <b>4</b> each and a short stun — his opening attack on Megumi. 3.5s cooldown.</td></tr>
           <tr><td>R</td><td>Re-Creation: Net <em>(special, 2 receipts)</em></td><td>A thrown net, like the one he caught Megumi's Rabbit Escape with. The first foe it lands on is <b>snared for 1.3s</b> (4 damage), and it catches enemy projectiles it passes through.</td></tr>
-          <tr><td>F</td><td>Car Drop <em>(ultimate, 150)</em></td><td>He throws a handful of receipts into the air and cashes them in at once: <b>4 + one per receipt</b> cars and trucks fall in a line over the opponent, 8 each and a knockdown (he dropped three cars on Megumi). A shadow shows where each lands.</td></tr>
+          <tr><td>F</td><td>Car Drop <em>(ultimate, 250)</em></td><td>He throws a handful of receipts into the air and cashes them in at once: <b>4 + one per receipt</b> cars and trucks fall in a line over the opponent, <b>34 each</b> and a knockdown — three is a kill (he dropped three cars on Megumi). A shadow shows where each lands.</td></tr>
           <tr><td>Max Output</td><td>Two-Night Inn Stay · Combat Knives</td><td><b>Two-Night Inn Stay</b>: burns 2 receipts from a five-star inn and gets the stay's rest all at once — <b>12 health over 3s</b>, how he recovered mid-fight. <b>Combat Knives</b>: seven knives in a wide fan, 3 each.</td></tr>
           <tr><td>Movement</td><td>Receipts · weakness to water</td><td>He earns a <b>receipt every 2.5s</b> (up to 6), shown as paper slips around him and on his HUD. Paper can't burn when it's soaked: <b>in water, or for a few seconds after leaving it</b> (Dagon's flood), none of his moves work — the weakness Megumi planned to use against him. Anti-domain: <b>Hollow Wicker Basket</b>.</td></tr>
         </table>
@@ -903,7 +904,7 @@ canvas {
           <tr><td>Q</td><td>Thin Ice Breaker</td><td>Her signature move. She doesn't hit you — she hits the <b>surface of the sky around you</b>: cracks spread around the nearest foe (within 560px) for 0.42s, then it shatters into them for <b>7</b> and a launch. Move out of the cracks to dodge it. 5s cooldown.</td></tr>
           <tr><td>E</td><td>Sky Glide</td><td>She pulls herself along the sky's surface: a fast lunge on the ground or in the air that stops at the first foe, <b>10</b> and a knockdown. 5.5s cooldown.</td></tr>
           <tr><td>R</td><td>Sky Distortion <em>(special, 30 damage dealt)</em></td><td>For 1.5s she bends the sky around her like a lens: <b>enemy projectiles that reach it are turned back</b> at their owner — how she sent Ryu's Granite Blast back. Anyone right next to her when it opens takes 5 and is pushed away.</td></tr>
-          <tr><td>F</td><td>Shattered Sky <em>(ultimate, 150)</em></td><td><i>Game original: the manga only shows her domain briefly and never names it.</i> A 0.55s wind-up (she can be hit out of it), then a Thin Ice Breaker through the whole sky: every opponent takes <b>20</b> and is knocked down — <b>26</b> if they're in the air.</td></tr>
+          <tr><td>F</td><td>Shattered Sky <em>(ultimate, 250)</em></td><td><i>Game original: the manga only shows her domain briefly and never names it.</i> A 0.55s wind-up (she can be hit out of it), then a Thin Ice Breaker through the whole sky: every opponent takes <b>40</b> and is knocked down — anyone <b>in the air is killed</b> (100).</td></tr>
           <tr><td>Max Output</td><td>Thin Ice Breaker: Chain · Sky Lift</td><td><b>Chain</b> (blockable): the sky around them breaks three times in a row, 5 each. <b>Sky Lift</b>: she lifts the foe in front of her straight up on the sky, 8 and a launch.</td></tr>
           <tr><td>Movement</td><td>Sky Step</td><td>She stands on the sky: jump again once in the air (it comes back when she lands). 4% faster runner. Her long pink hair stays pointing up, as if she were upside down, and her technique blurs her body instead of clothes — both as in the manga.</td></tr>
         </table>
@@ -916,7 +917,7 @@ canvas {
           <tr><td>R</td><td>Cursed Tools</td><td>Swaps to the next tool, <b>no cooldown</b>. The <b>Inverted Spear of Heaven</b> and <b>Playful Cloud</b> are exactly the items (same stats, they just never run out) and they power his punches too: the Spear gives +22 reach and +2 a hit, and its nullify — drain 30 CE, add 2.5s to their cooldowns, <b>shatter a domain</b> they're holding — lands <b>only on the finisher of a full combo</b> (two hits, then the finisher; Oct 27); Playful Cloud gives +34 reach, +3 a hit and faster punches. <b>Chain of a Thousand Miles</b> (for his moves): <b>750px reach</b> but only <b>30% damage</b>, and his moves wind up 0.28s longer with it. He <b>can't pick up</b> the Spear or Playful Cloud items (he already carries them).</td></tr>
           <tr><td>Q</td><td>Flurry</td><td>Six fast hits with the tool in hand, the last one knocks them away: 24 plus the tool's bonus (the Spear: about 37, Playful Cloud: about 44, the chain: about 7 from up to 750px). <b>Hits fighters who are knocked down</b> (they bounce, they don't get launched again). 7s cooldown.</td></tr>
           <tr><td>E</td><td>Four-Step Stab</td><td>He dashes <b>back and forth around</b> the nearest foe (up to 820px), <b>each dash landing level with them</b> (even up on a ledge or in the air) — past them, back in front, past them again — each dash landing about half as close, until he's in reach (up to 6 dashes), then <b>stabs them as hard as he can</b>: 24 plus 2.5× the tool's bonus, and a huge knockback. <b>Hits fighters who are knocked down.</b> 10s cooldown.</td></tr>
-          <tr><td>F</td><td>Scope <em>(ultimate, 150)</em></td><td>Oct 27: he takes aim. For up to <b>10 seconds</b> he can't move — and <b>can't be hurt</b> — while the screen goes dark around a sniper scope. Aim with the <b>mouse</b> (or steer the crosshair with the movement keys) and <b>click</b> (or press attack / F) <b>once</b>. The opponent can run the whole time (they see the crosshair too). Hit them and they're <b>pinned</b>, he crosses the map like lightning and <b>kills them outright</b>. Miss and it's gone.</td></tr>
+          <tr><td>F</td><td>Scope <em>(ultimate, 250)</em></td><td>Oct 27: he takes aim. For up to <b>10 seconds</b> he can't move — and <b>can't be hurt</b> — while the screen goes dark around a sniper scope. Aim with the <b>mouse</b> (or steer the crosshair with the movement keys) and <b>click</b> (or press attack / F) <b>once</b>. The opponent can run the whole time (they see the crosshair too). Hit them and they're <b>pinned</b>, he crosses the map like lightning and <b>kills them outright</b>. Miss and it's gone.</td></tr>
           <tr><td>Max Output</td><td>Fly Heads · Gun</td><td><b>Fly Heads</b>: a swarm of fly-head curses covers <b>half the map</b> around him for 6s; while he stays inside it he's <b>invisible</b> and nothing can lock on to him (no damage, 16s cooldown). When both players share one screen, he shows as a faint outline with a HIDDEN marker. <b>Gun</b> (blockable): one shot <b>straight ahead</b>, no aim assist, 14 and a stagger (12s cooldown).</td></tr>
           <tr><td>Items</td><td>Inventory Curse</td><td>Holding <b>Kamutoke</b> or <b>Inumaki's Recording</b>? Press the pick-up key (G) or dash to stuff it into the curse around his shoulders — its timer stops (and Kamutoke keeps its strikes). Press G with empty hands to pull it back out. (Like Megumi's shadow, but only for those two tools.)</td></tr>
           <tr><td>Movement</td><td>Heavenly Restriction · Stamina</td><td>No cursed energy, no aura, no anti-domain technique, <b>no binding vows or feats</b> (they're switched off for him) and he <b>can never Black Flash</b>. <b>150 health.</b> In place of the CE bar he has <b>STAMINA</b> (40–200, starts at 150 each life): his <b>speed is his stamina %</b> and so is his jump height (200 = twice as fast). It drains <b>2 every 5 seconds</b>; a move that misses (Flurry, Four-Step Stab, Gun, the Scope shot) costs <b>20</b>, one that lands gives <b>5</b>, and a <b>full combo</b> gives back as much stamina as the damage it did.</td></tr>
@@ -930,7 +931,7 @@ canvas {
           <tr><td>Q</td><td>Centipedes</td><td>Three red centipede curses scuttle along the ground at the opponent (they climb small steps): 4 damage and a flinch each. 5.2s cooldown.</td></tr>
           <tr><td>E</td><td>Kuchisake-Onna</td><td>Point-blank: she traps the opponent in her simple domain and asks the question. A key prompt appears over them — press <b>that</b> key within 1.1s to escape. Wrong key or too slow: a barrage of scissors, 6 cuts for 15 and a knockdown. 6s cooldown.</td></tr>
           <tr><td>R</td><td>Mirror Curse <em>(super, 40)</em></td><td>A mirror curse floats at his side for 6s. Every enemy projectile that touches it flies back the way it came — and now belongs to Geto.</td></tr>
-          <tr><td>F</td><td>Maximum: Uzumaki <em>(ultimate, 150)</em></td><td>His whole curse pool pours out — fliers, crawlers that climb walls, and walkers that hop — and hunts the opponent on its own <b>until the opponent dies or every curse is dead</b> (Oct 27; it used to stop after 22s) — 7.5 a hit, <b>breaks blocks</b>; the target takes at most one curse hit every 0.4s. <b>A curse takes two hits to kill.</b> <b>Hold the ultimate key</b> while they're out: every second one curse is sacrificed and all the others get <b>+3% damage and speed and grow 7% bigger</b> (their bite reaches further too). After <b>15 sacrifices</b> the curses <b>break through terrain</b> as they hunt. When it ends, the survivors return to his pool; the dead ones are gone. <b>The pool starts at 30</b> and carries over for the whole match.</td></tr>
+          <tr><td>F</td><td>Maximum: Uzumaki <em>(ultimate, 250)</em></td><td>His whole curse pool pours out — fliers, crawlers that climb walls, and walkers that hop — and hunts the opponent on its own <b>until the opponent dies or every curse is dead</b> (Oct 27; it used to stop after 22s) — 12 a hit (Nov 27), <b>breaks blocks</b>; the target takes at most one curse hit every 0.4s. <b>A curse takes two hits to kill.</b> <b>Hold the ultimate key</b> while they're out: every second one curse is sacrificed and all the others get <b>+3% damage and speed and grow 7% bigger</b> (their bite reaches further too). After <b>15 sacrifices</b> the curses <b>break through terrain</b> as they hunt. When it ends, the survivors return to his pool; the dead ones are gone. <b>The pool starts at 30</b> and carries over for the whole match.</td></tr>
           <tr><td>Max Output</td><td>Rainbow Dragon · Giant Catfish</td><td><b>Rainbow Dragon</b>: aim it with up / down (attack lets go early), a dashed line shows the path, then it charges in a straight line at huge speed — no homing, huge hitbox, 16 and a big knockback, tunnelling through terrain. <b>Giant Catfish</b> (32s cooldown): bursts out of the ground right under Geto (he leaps off its lip) and drags in everything around it — terrain crumbles into its mouth, and water, projectiles, items, enemy curses, soul isomers and puppets are swallowed for good. A foe who falls in is stuck for 5s and takes 20, then it sinks away.</td></tr>
           <tr><td>Movement</td><td>Stingray</td><td>No dash: the dash key (or double-tap left / right) mounts a stingray curse for 3s — fly in every direction with the movement keys, no gravity, but <b>no higher than 200px above where you got on</b>. 11s cooldown.</td></tr>
         </table>
@@ -1175,7 +1176,7 @@ const PUPPET_HP          = 20;      // Oct 23: 30 → 20
 const PUPPET_LIFE        = 20000;   // puppet fights for 20s or until destroyed
 const MECH_ULT_VANISH    = 450;     // ms sinking into the ground
 const MECH_ULT_EMERGE    = 900;     // ms mech bursting up through the floor
-const MECH_ULT_DUR       = 20000;   // 20s of mech, then Mechamaru dies
+const MECH_ULT_DUR       = 20000;   // 20s of mech (Nov 27: he survives it now)
 const MECH_ULT_ARMOR     = 0.5;     // massive cursed energy: takes 50% damage, no stun/knockback
 const MECH_W             = 120;     // mech body width (hitbox)
 const MECH_H             = 200;     // mech body height (hitbox)
@@ -3104,7 +3105,7 @@ function drawKenjaku(){
 const MEI_CHOP_CD = 4500, MEI_CHOP_DMG = 20, MEI_CHOP_W = 200, MEI_CHOP_A = 130, MEI_CHOP_R = 220;
 const MEI_SPIN_CD = 6000, MEI_SPIN_DUR = 650, MEI_SPIN_HITS = 3, MEI_SPIN_DMG = 7, MEI_SPIN_R = 74;
 const UIUI_RESUMMON = 12000;   // only after Ui Ui is hit
-const CROW_SPD = 7.5, CROW_DASH = 19, CROW_LIFE = 6000, CROW_DMG = 90, CROW_R = 80;
+const CROW_SPD = 7.5, CROW_DASH = 19, CROW_LIFE = 6000, CROW_DMG = 100, CROW_R = 80;
 const uiuis = [];   // {owner, x, y, t}
 const crows = [];   // {owner, x, y, vx, vy, dash, t, dir}
 
@@ -3956,7 +3957,7 @@ function drawHanamiBody(pl){
 //  lingOut / lingIn: only damage from things that keep going on their own (shikigami, projectiles, walls, entities),
 //  i.e. hits that land while the attacker is not in a move or a domain
 const BAL = {
-  out:    {choso:1.228, dagon:1.10, geto:0.775, gojo:1.308, hakari:0.78, hanami:0.80, higuruma:1.336, jogo:1.182, mahito:0.952, mechamaru:1.15, megumi:0.79, meimei:1.008, naoya:1.06, ryu:0.941, reggie:1.42, uro:1.05, sukuna:1.042, takaba:1.153, todo:0.914, toji:0.87, yuji:1.672, yuki:1.62, yuta:1.17},
+  out:    {choso:3.656, dagon:2.333, geto:1.409, gojo:1.265, hakari:1.648, hanami:2.037, higuruma:1.728, jogo:2.177, mahito:1.087, mechamaru:1.122, megumi:2.393, meimei:1.163, naoya:1.982, reggie:2.341, ryu:1.958, sukuna:1.955, takaba:2.357, todo:1.299, toji:0.723, uro:1.788, yuji:1.124, yuki:2.131, yuta:1.146},
   in:     {dagon:0.85, geto:1.03, higuruma:0.92, mahito:1.12, yuji:0.9},   // Nov 17: Geto takes 8% more (his damage cut barely moved him), Mahito 1.25 → 1.2
   lingOut:{megumi:0.8},
   lingIn: {todo:0.85},
@@ -7213,7 +7214,8 @@ function drawHollowShots(t){
   }
 }
 
-const DOMAIN_CHARGE_REQ = 150;  // total damage to charge domain
+const DOMAIN_CHARGE_REQ = 250;  // total damage to charge the ultimate (Nov 27: 150 → 250 — ultimates now kill, so about one a match)
+const ULT_TAKEN_FRAC = 0.25;     // damage you take fills a quarter as much, so a player who is losing still gets one
 const DOMAIN_HANDSIGN   = 1100; // ms hand sign before shrine rises
 const DOMAIN_SHRINE_RISE= 1200; // ms for shrine to rise
 const DOMAIN_DURATION   = 10000;// ms domain is active
@@ -7307,6 +7309,7 @@ function tickDomain(dt, p1, p2){
   const d = activeDomain;
   d.timer -= dt;
   d.age = (d.age||0) + dt;
+  domainSureKill(d, dt);
   if(d.owner && d.type!=='court' && (d.owner.state===S.DEAD || d.owner.hp<=0)){ domainCancelled(d.owner); activeDomain = null; return; }
   if(d.owner && d.type==='court' && d.owner.state!==S.DEAD) d.owner.iframes = Math.max(d.owner.iframes||0, 80);   // Higuruma can't be hurt during his trial
 
@@ -7381,6 +7384,24 @@ function tickDomain(dt, p1, p2){
   }
 }
 
+// Nov 27: a domain's sure-hit is lethal, as in the manga. Once the domain is up, the opponent who stays inside it unprotected for
+// DOMAIN_KILL_MS dies. Answers: an anti-domain technique (Simple Domain, Hollow Wicker Basket, Falling Blossom Emotion, Domain Amplification —
+// using one at any point during this domain cancels the kill), your own domain (a clash), or killing the caster first.
+// Benefit-type domains (Hakari's gamble, Higuruma's trial, which has its own sword, Megumi's incomplete garden) don't kill this way.
+const DOMAIN_KILL_MS = 3500, DOMAIN_KILL_TYPES = new Set(['shrine','void','love','womb','volcano','ocean','moon','soul']);
+function domainSureKill(d, dt){
+  if(!d || !d.owner || !DOMAIN_KILL_TYPES.has(d.type) || typeof domainClash!=='undefined' && domainClash) return;
+  if((d.age||0) < 1200) return;   // the domain is still forming
+  const def = d.owner===p1 ? p2 : d.owner===p2 ? p1 : null; if(!def || def.state===S.DEAD) return;
+  if(def.sdT > 0 || def.adT > 0 || def.mechUltPhase){ d.killSaved = true; }
+  if(d.killSaved) return;
+  if(!def.hittable && def.state!==S.STUN) return;
+  d.killT = (d.killT||0) + dt;
+  if(d.killT >= DOMAIN_KILL_MS && !d.killed){ d.killed = true;
+    showTxt('SURE HIT', 1100); doShake(16); addRing(def.x+PW/2, def.y+PH/2, '#ffffff', 90);
+    def._rawHit = true; def.hp = 0; def._rawHit = false; def._hp = 0; if(def.state!==S.DEAD){ def._initRd(0, -4, 0.05); def.ss(S.DEAD); }
+  }
+}
 // the domain floods the whole map: an ambient wash in the domain's colours behind the arena around the caster
 const DOMAIN_AMBIENT = {shrine:['#1c0306','#4a0a10'], void:['#01020c','#0a1440'], love:['#14060f','#3a1030'], court:['#0e0906','#2a1a0e'], womb:['#0c0418','#2a1048'],
   volcano:['#1a0602','#5a1804'], ocean:['#021220','#0a3a5a'], soul:['#09080c','#2a2234'], moon:['#000000','#16161c']};
@@ -8945,6 +8966,7 @@ class Player {
       if(oppM && d > 0 && isYutaP(oppM)) yutaTrackCombo(oppM, Math.min(d, old)); }
     d = guardFilter(this, d, this===p1 ? p2 : this===p2 ? p1 : null);
     this._hp = Math.max(0, old - d);
+    if(d > 0 && v > 0 && !this.isPuppet && !this.mechUltPhase && !activeDomain) this.domainCharge = Math.min(DOMAIN_CHARGE_REQ, (this.domainCharge||0) + d*ULT_TAKEN_FRAC);
     if(d > 0 && this.item==='dbone') this.dbStore = Math.min(DBONE_MAX, (this.dbStore||0) + d*DBONE_KEEP);   // Dragon-Bone keeps half of every hit you take
     if(this===p2 && typeof gameMode!=='undefined' && gameMode==='training' && trainOpt.immortal) this._hp = Math.max(1, this._hp);
     if(this.jackpotT>0) this._hp = Math.max(1, this._hp);      // Hakari's jackpot: can't die
@@ -11165,9 +11187,8 @@ class Player {
         const ex = other.x+PW/2, ey = other.y+PH/2;
         if(Math.hypot(ex-bx, ey-by) < MECH_BOOM_RADIUS)
           mechHitEnemy(this, other, MECH_BOOM_DMG, '#ffb050', 'heavy', ex>=bx?1:-1);
-        this._mechSelfKill = true; this.hp = 0; this._mechSelfKill = false;
         showTxt('MECH OVERLOAD', 1100);
-        this.ss(S.DEAD);
+        this._endMechUlt(); this.ss(S.RAGD, RAGD_MS);   // Nov 27: the pilot is thrown clear instead of dying
         return;
       }
     }
@@ -11650,7 +11671,7 @@ class Player {
     const mine = this===p1 ? p1lives : this===p2 ? p2lives : 3;
     return mine <= 1 ? 1.25 : 0.8;                  // working hours vs. overtime (your last life)
   }
-  _dmgOut(){ let m = this._overtimeMult(); if(this.type==='yuki') m *= yukiMass(this).dmg; if(this.bmT>0) m *= 1.35; if(isNaoya(this)) m *= NAO_DMG_OUT; if(this.type==='mahito' && !(this.ibdkT>0)) m *= mahiHpMul(this); if(this.zonedT>0) m *= zoneMul(this); if(this.moduloT>0) m *= MODULO_DMG; if(this.mahiTf) m *= mahiMul(this, 'dmg'); if(this.type==='ryu') m *= 1 + RYU_OUT_DMG*(this.ryuOut||0);  if(this.frsT>0) m *= 1.2; if(this._vow('glass')) m *= 1.35; if(this._vow('iron')) m *= 0.9; if(this._vow('heavenly')) m *= 1.5; if(this._vow('laststand') && this._hp < 30) m *= 1.6; return m; }
+  _dmgOut(){ let m = this._overtimeMult(); if(this.todoNoCdT>0) m *= 1.5; if(this.gardenT>0) m *= 1.3; if(this.type==='yuki') m *= yukiMass(this).dmg; if(this.bmT>0) m *= 1.35; if(isNaoya(this)) m *= NAO_DMG_OUT; if(this.type==='mahito' && !(this.ibdkT>0)) m *= mahiHpMul(this); if(this.zonedT>0) m *= zoneMul(this); if(this.moduloT>0) m *= MODULO_DMG; if(this.mahiTf) m *= mahiMul(this, 'dmg'); if(this.type==='ryu') m *= 1 + RYU_OUT_DMG*(this.ryuOut||0);  if(this.frsT>0) m *= 1.2; if(this._vow('glass')) m *= 1.35; if(this._vow('iron')) m *= 0.9; if(this._vow('heavenly')) m *= 1.5; if(this._vow('laststand') && this._hp < 30) m *= 1.6; return m; }
   _dmgIn(){ let m = 1; if(this.type==='todo') m *= 0.9; if(this.type==='ryu') m *= RYU_DMG_IN * (1 + RYU_OUT_TAKEN*(this.ryuOut||0)); if(this.infT>0) m *= 0.25; if(this.rikaHeldT>0) m *= RIKA_GRAB_DMG_IN; if(this.type==='meguna' && megMaho(this)) m *= Math.max(0.4, MEG_MAHO_DR - 0.05*(this.mahoTurns||0)); if(this.framedT>0) m *= NAO_FRAME_DMG_IN; if(this.reshapeT>0) m *= 1.2; if(this.mahiFormT>0) m *= 0.85; if(this._vow('glass')) m *= 1.35; if(this._vow('iron')) m *= 0.75; if(this._vow('heavenly')) m *= 0.85; return m; }
   _loadoutPre(dt){
     if(!this.lo || this.isPuppet) return;
@@ -12582,6 +12603,9 @@ class Player {
     // swimming: deep water (not your own) slows your fall
     const deep = (this._wFoe||0) >= WATER_DEEP && this.vy > 0;
     // riding the stingray: no gravity
+    // Nov 27 fix: the stingray's ceiling and time limit hold even when Geto's ability code isn't running this frame (he once drifted 4,000px up)
+    if(this.rayT>0){ if(terClock - (this.rayStartT ?? terClock) > GETO_RAY_MS + 400) this.rayT = 0;
+      const top = (this.rayY0===undefined ? this.y : this.rayY0) - GETO_RAY_MAXH; if(this.y + this.vy*f < top){ this.vy = Math.max(0, (top - this.y)/f); } }
     this.vy+=GRAV*f*(this.rayT>0 ? 0 : deep ? 0.45 : 1); if(deep) this.vy = Math.min(this.vy, 3.4); this.x+=this.vx*f; this.y+=this.vy*f;
     this.x=Math.max(10,Math.min(W-PW-10,this.x));
     this.onGround=this._moveTerrain(px,py);
@@ -15505,8 +15529,10 @@ const OL_VARS = {
 //  · Domains need a FULL bar, other ultimates 75%; both empty it.
 //  · Online: the variant toggle swaps Q / E for their variants (twice the CE); everything else is locked while it's on.
 // ═══════════════════════════════════════════════════════════════════
-const GOJO_VAR_CD = 9000;   // Gojo's Maximum Output moves recharge slower
-const CE_CD_MULT = 0.75, CE_VAR_CD = 6000, CE_AD_COST = 10, CE_SPECIAL = 0.5, CE_ULT = 0.75;
+const GOJO_VAR_CD = 13000;   // Gojo's Maximum Output moves recharge slower
+// Nov 27: CE is a real limit — refills 30% slower, and never faster than a full bar in 25s
+const CE_REGEN_MUL = 0.7, CE_REFILL_MIN_S = 25;
+const CE_CD_MULT = 0.75, CE_VAR_CD = 10000, CE_AD_COST = 10, CE_SPECIAL = 0.25, CE_ULT = 0.4, CE_DOM = 0.6;
 // [max CE, refill per second] — lore: Yuta and Mechamaru have enormous reserves, Gojo and Sukuna refill fastest
 const CE_PROFILE = {
   // special grades (sorcerers and curses) get bigger pools; Gojo + Sukuna refill far faster; Yuta + Mechamaru dwarf everyone
@@ -15521,7 +15547,7 @@ const CE_LORE = {
   mechamaru:'His Heavenly Restriction traded his body for a pool second only to Yuta\'s.',
   jogo:'A disaster curse: a big pool and a quick refill.', dagon:'A disaster curse with a big pool.', hanami:'A disaster curse with a big pool.',
   mahito:'A disaster curse with a big pool and a quick refill.', kenjaku:'A thousand years of sorcery: large and efficient.',
-  yuji:'Average reserves; he fights mostly with his fists.', choso:'Average reserves — but when he runs dry he pays with his own blood (1 HP = 3 CE), leaving a pool behind.', higuruma:'A natural talent: slightly quicker refill.',
+  yuji:'Average reserves; he fights mostly with his fists.', choso:'Average reserves — but when he runs dry he pays with his own blood (1 HP = 8 CE), leaving a pool behind.', higuruma:'A natural talent: slightly quicker refill.',
   hakari:'Average reserves — but during a JACKPOT his cursed energy is infinite.', meimei:'Average reserves.', todo:'Small reserves; he relies on his body.',
   takaba:'The smallest pool in the game. He\'s a comedian, not a sorcerer.',
   naoya:'Special grade 1 of the Zen\'in clan: a solid pool, average refill.', naoyac:'As a vengeful cursed spirit his pool swells to special-grade size.',
@@ -15587,15 +15613,15 @@ function ceCostMult(p){ return (CE_TYPE_MULT[p.baseType ? p.type : p.type] || 1)
 function ceProfKey(p){ return p.type==='naoyac' || p.type==='meguna' ? p.type : (p.baseType || p.type); }
 function ceInit(p){
   const pr = CE_PROFILE[ceProfKey(p)] || [100, 7];
-  p.ceMax = pr[0]; p.ceRegen = pr[1]; p.ce = p.ceMax; p._ceKD = {}; p._cePaid = {};
+  p.ceMax = pr[0]; p.ceRegen = Math.min(pr[1]*CE_REGEN_MUL, pr[0]/CE_REFILL_MIN_S); p.ce = p.ceMax; p._ceKD = {}; p._cePaid = {};
 }
 function ceInfinite(p){ return p.jackpotT>0 || p.gardenT>0 || (isTraining() && trainOpt.nocd && p===p1); }
 function ceRegenMult(p){ return (p._feat && p._feat('sixeyes') ? 1.6 : 1) * (p._feat && p._feat('ceflow') ? 1.35 : 1) * (p.bfCeT>0 ? 3.5 : 1); }
 // Black Flash: for a while afterwards your cursed energy refills 250% faster
 const CE_BF_MS = 10000;
 function ceBlackFlash(p){ if(!p || p.isPuppet) return; p.bfLife = (p.bfLife||0) + 1; achEvt('bf', p); p.bfCeT = CE_BF_MS; addSpeech(p.x+PW/2, p.y-34, 'CE REGEN +250%', '#ff4a4a', 900); }
-// Choso: when out of cursed energy he pays with blood (1 HP = 3 CE) and leaves a pool
-const CE_BLOOD = 3;
+// Choso: when out of cursed energy he pays with blood (1 HP = 8 CE) and leaves a pool
+const CE_BLOOD = 8;   // Nov 27: 3 → 8 (moves cost far more CE now; at 3 he bled out paying for them)
 function ceCanPay(p, need){
   if(ceInfinite(p) || p.ce + 1e-6 >= need) return true;
   return p.type==='choso' && p.hp - Math.ceil((need - p.ce)/CE_BLOOD) >= 1;
@@ -15615,8 +15641,8 @@ function ceRegenPaused(p){
     || p.soulT>0 || p.rampT>0 || p.gardenT>0 || p.holeT>0 || p.todoNoCdT>0 || !!p.mechUltPhase || p.state===S.YUJIULT;
 }
 function ceFollow(p, slot){ const f = CE_FOLLOW[p.type] && CE_FOLLOW[p.type][slot]; try{ return !!(f && f(p)); }catch(e){ return false; } }
-const CE_VAR_MAX = 18;
-function ceVarCost(p, n){ if(p.type==='toji') return 0; return Math.max(3, Math.round(CE_VAR_MAX*(p._feat ? ceCostMult(p) : 1))); }
+const CE_VAR_MAX = 18, CE_VAR_FRAC = 0.2;   // Nov 27: a Maximum Output move costs a fifth of your pool
+function ceVarCost(p, n){ if(p.type==='toji') return 0; return Math.max(15, Math.round(CE_REF_POOL*CE_VAR_FRAC*(p._feat ? ceCostMult(p) : 1))); }
 function ceVarCostOld(p, n){ const mx = p.ceMax || (CE_PROFILE[p.type]||[100])[0]; return Math.min(Math.round(mx*0.7), Math.max(30, Math.round(2*ceBaseCost(p.type, 'ab'+n)*(p._feat ? ceCostMult(p) : 1)))); }
 // CE needed to use a slot right now (0 = free)
 // melee moves (punches, sword / axe / hammer swings) stay free
@@ -15624,9 +15650,11 @@ const CE_MELEE = {yuji:{ab2:1}, yuta:{ab1:1, ab2:1}, todo:{ab1:1}, higuruma:{ab1
 const CE_LIGHT_MIN = 3, CE_LIGHT_MAX = 8, CE_WEAPON = 5;
 // CE rework (Oct 17): every move that's a cursed technique costs cursed energy — abilities, supers AND ultimates / domains.
 // Pure physical moves (CE_MELEE) stay free. Moves that already spend CE their own way (CE_OWN) aren't charged twice.
-const CE_DEFAULT_LIGHT = 5, CE_SUPER_FRAC = 0.12, CE_SUPER_MIN = 12, CE_SUPER_MAX = 35, CE_DOM_FRAC = 0.4, CE_ULT_FRAC = 0.25;
+// costs are set against a 200-CE reference pool, so a big pool (Yuta, Mechamaru, Ryu) really does mean more moves
+const CE_REF_POOL = 200;
+const CE_DEFAULT_LIGHT = 5, CE_AB_FRAC = 0.12, CE_SUPER_FRAC = 0.25, CE_SUPER_MIN = 20, CE_SUPER_MAX = 110, CE_DOM_FRAC = 0.6, CE_ULT_FRAC = 0.4;
 const CE_OWN = {ryu:{ab3:1}, yuki:{ab3:1}, yuta:{ab2:1}};
-const CE_TYPE_MULT = {ryu:1.3};   // Oct 18: Ryu's moves cost more cursed energy (balance pass: 1.6 → 1.3)
+const CE_TYPE_MULT = {ryu:1.0};   // Nov 27: 1.3 → 1.0 (with CE now scarce for everyone, the extra cost left him unable to fire)   // Oct 18: Ryu's moves cost more cursed energy (balance pass: 1.6 → 1.3)
 function ceNeed(p, slot){
   if(ceInfinite(p) || p.type==='toji') return 0;   // Toji: Heavenly Restriction
   const t = p.type, pool = p.ceMax || (CE_PROFILE[ceProfKey(p)]||[100])[0];
@@ -15635,10 +15663,11 @@ function ceNeed(p, slot){
     if(CE_MELEE[t] && CE_MELEE[t][slot]) return 0;
     if(slot==='ab2' && t==='todo' && p.todoNoCdT>0) return 0;
     const cs = CE_SLOTS[t] && CE_SLOTS[t][slot];
-    let ms = 5000; if(cs){ try{ ms = eval(cs[1]); }catch(e){} } else return Math.round(CE_DEFAULT_LIGHT * ceCostMult(p));
-    return Math.round(Math.max(CE_LIGHT_MIN, Math.min(CE_LIGHT_MAX, ms/1000)) * ceCostMult(p));
+    let ms = 5000; if(cs){ try{ ms = eval(cs[1]); }catch(e){} }
+    // Nov 27: an ability costs about 12% of your pool (more for long-cooldown moves), at least 8
+    return Math.round(Math.max(8, CE_REF_POOL*CE_AB_FRAC*Math.max(0.7, Math.min(1.4, ms/5000))) * ceCostMult(p));
   }
-  if(slot==='ab3') return Math.round(Math.max(CE_SUPER_MIN, Math.min(CE_SUPER_MAX, pool*CE_SUPER_FRAC)) * ceCostMult(p));
+  if(slot==='ab3') return Math.round(Math.max(20, Math.min(110, CE_REF_POOL*CE_SUPER_FRAC)) * ceCostMult(p));
   if(slot==='ult'){ if(t==='naoya') return 0; return Math.round(pool * (CE_DOMAIN.has(t) ? CE_DOM_FRAC : CE_ULT_FRAC) * ceCostMult(p)); }
   return 0;
 }
@@ -15651,7 +15680,7 @@ function ceSpend(p, slot){
 }
 function ceDeny(p, slot, need){
   if(terClock - (p._ceDenyT||-1e9) < 450) return; p._ceDenyT = terClock;
-  const lbl = slot==='ult' ? (CE_DOMAIN.has(p.type) ? 'NEED FULL CE' : 'NEED 75% CE') : slot==='ab3' ? 'NEED 50% CE' : `NOT ENOUGH CE (${Math.ceil(need)})`;
+  const lbl = slot==='ult' ? (CE_DOMAIN.has(p.type) ? 'NEED 60% CE' : 'NEED 40% CE') : slot==='ab3' ? `NEED ${Math.ceil(need)} CE` : `NOT ENOUGH CE (${Math.ceil(need)})`;
   p.ceFlash = 500; addSpeech(p.x+PW/2, p.y-20, lbl, '#6fb8ff', 700);
 }
 function ceSyncLen(){ let n = 0; for(const k in SYNC_ARR) if(k!=='speechFx' && k!=='worldItems' && k!=='slashMarks') n += SYNC_ARR[k].length; return n; }
@@ -15750,10 +15779,10 @@ function drawCeHud(pl, x, flip){
     ctx.fillStyle = dc>=1 ? '#cfe3ff' : '#55708a'; ctx.fillRect(flip ? dx0+dw*(1-dc) : dx0, ey, dw*dc, 4);
     ctx.font = `700 7px 'Rajdhani',sans-serif`; ctx.textAlign = flip ? 'left' : 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = dc>=1 ? '#e8f2ff' : '#7f93a6';
     if((pl.eva||0) < EVA_MAX) ctx.fillText(dc>=1 ? 'DASH' : `DASH ${Math.ceil((pl.dashCd||0)/1000)}s`, flip ? dx0+dw+4 : dx0-4, ey+2.5); ctx.textBaseline = 'alphabetic'; }   // (no label while EVASIVE READY is showing, so they don't overlap)   // centred on the bar (it used to sit on the ability boxes' top edge)
-  // thresholds: special (50%) and ultimate (75%) — domains need it all
+  // thresholds (Nov 27): the super's cost, then the ultimate (40%) or domain (60%)
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   if(pl.type==='toji'){ const tx = flip ? bx+bw-bw*0.5 : bx+bw*0.5; ctx.fillRect(tx-0.5, cy, 1, ch); }   // the 100% line
-  else for(const t of CE_DOMAIN.has(pl.type) ? [CE_SPECIAL] : [CE_SPECIAL, CE_ULT]){ const tx = flip ? bx+bw-bw*t : bx+bw*t; ctx.fillRect(tx-0.5, cy, 1, ch); }
+  else for(const t of [Math.min(1, ceNeed(pl, 'ab3')/Math.max(1, pl.ceMax||1)), CE_DOMAIN.has(pl.type) ? CE_DOM : CE_ULT]){ const tx = flip ? bx+bw-bw*t : bx+bw*t; ctx.fillRect(tx-0.5, cy, 1, ch); }
   ctx.font = `700 8px 'Rajdhani',sans-serif`; ctx.textBaseline = 'middle'; ctx.fillStyle = '#eaf3ff';
   ctx.textAlign = flip ? 'right' : 'left';
   ctx.fillText(pl.varMode ? `MAXIMUM OUTPUT [${keyLbl(pl,'vtog')}]` : pl.type==='toji' ? `STAMINA · SPEED ${Math.round(tojiStam(pl))}%` : 'CURSED ENERGY', flip ? bx+bw-4 : bx+4, cy+ch/2+0.5);
@@ -15791,7 +15820,7 @@ function drawCeHud(pl, x, flip){
   }
   // domain / ultimate bar: say when it's the CE (not the hit charge) that's missing
   if(pl.type!=='naoya' && !(activeDomain && activeDomain.owner===pl) && !ceInfinite(pl) && !(pl._vow && (pl._vow('sacrifice') || pl._vow('heavenly'))) && pl.ce + 1e-6 < ceNeed(pl, 'ult') && !ceFollow(pl, 'ult')){
-    const domY = abY+30, need = CE_DOMAIN.has(pl.type) ? '40%' : '25%';
+    const domY = abY+30, need = CE_DOMAIN.has(pl.type) ? '60%' : '40%';
     ctx.font = `700 8px 'Rajdhani',sans-serif`; ctx.textAlign = flip ? 'left' : 'right'; ctx.fillStyle = '#8fc4ff';
     ctx.fillText(`NEEDS ${need} CE`, flip ? bx+5 : bx+bw-5, domY+10);
   }
@@ -15830,6 +15859,7 @@ function varFire(p, other){
     if(!ceCanPay(p, cost)){ ceDeny(p, 'ab'+n, cost); continue; }
     cePay(p, cost);
     p.varCd[n] = v.cd || (p.type==='gojo' ? GOJO_VAR_CD : CE_VAR_CD); p.oaKind = null; p._ceHandled = true;
+    { const o = n==1 || n==='1' ? 2 : 1; p.varCd[o] = Math.max(p.varCd[o]||0, 5000); }   // Nov 27: the other Max Output move waits too
     p.ss(S.OVAR, v.lock||300); p.vx = 0; p.varName = v.name;
     p._varBlockable = !!v.block; if(!v.block) p._ubUntil = Math.max(p._ubUntil||0, terClock + 1600);
     try{ v.run(p, other); }catch(err){ console.error('variant', p.type, n, err); }
@@ -16772,7 +16802,7 @@ setTimeout(() => { try{ olFillWiki(); }catch(e){ console.error(e); } }, 0);
 const TAKA_RPS_CD = 12000, RPS_PICK = 1800, RPS_SHOW = 1100, RPS_DMG = 30;
 const TAKA_KAN_CD = 9000, KAN_RANGE = 460, KAN_DMG = 14, KAN_HIT_AT = 140;
 const TAKA_CTR_REQ = 25, CTR_WIN = 450, TAKA_GAG = 0.12;
-const TRUCK_SPD = 24, TRUCK_W = 240, TRUCK_H = 124, TRUCK_DMG = 45, TRUCK_WARN = 750;
+const TRUCK_SPD = 24, TRUCK_W = 240, TRUCK_H = 124, TRUCK_DMG = 100, TRUCK_WARN = 750;
 const RPS_N = ['ROCK', 'PAPER', 'SCISSORS'];
 let rpsGame = null;        // {o, d, t, ph, pO, pD, res}  (refs, synced)
 const trucks = [];         // {owner, x, y, dir, t, hits}
@@ -17868,7 +17898,7 @@ const GETO_RAY_MS = 3000, GETO_RAY_CD = 11000, GETO_RAY_MAXH = 200;   // the sti
 const GETO_RAY_SPD = 1.8, GETO_TAP_MS = 230;
 const GETO_DRAGON_AIM = 850, GETO_DRAGON_SPD = 24, GETO_DRAGON_R = 40, GETO_DRAGON_DMG = 16;
 const GETO_CAT_MS = 6000, GETO_CAT_TICK = 1000, GETO_CAT_DMG = 4, GETO_CAT_W = 60, GETO_CAT_HOLD = 5000, GETO_CAT_PULL = 240, GETO_CAT_CD = 32000;   // 5 ticks of 4 = 20 over the 5s hold
-const GETO_POOL = 30, GETO_SWARM_HP = 2, GETO_SWARM_HIT_GAP = 350, GETO_SWARM_MS = 22000, GETO_SAC_MS = 1000, GETO_SAC_BOOST = 0.03, GETO_SWARM_DMG = 7.5, GETO_SWARM_HIT_CD = 900, GETO_SWARM_GAP = 400;   // the target takes at most one curse hit every 0.4s
+const GETO_POOL = 30, GETO_SWARM_HP = 2, GETO_SWARM_HIT_GAP = 350, GETO_SWARM_MS = 22000, GETO_SAC_MS = 1000, GETO_SAC_BOOST = 0.03, GETO_SWARM_DMG = 12, GETO_SWARM_HIT_CD = 900, GETO_SWARM_GAP = 400;   // the target takes at most one curse hit every 0.4s
 // Oct 27: Maximum: Uzumaki no longer times out — the swarm stays until the opponent dies or every curse is dead. Holding the key
 // grows the curses (GETO_SAC_SIZE a sacrifice, on top of the +3% damage / speed), and after GETO_UZU_BREAK sacrifices they break
 // through terrain (and blocks) as they hunt.
@@ -17890,7 +17920,7 @@ Player.prototype._getoAbilities = function(dt, e1, e2, e3, eD, blocked){
     for(const [k, d] of [[c.left, -1], [c.right, 1]]){ const on = !!keys[k], pk = d<0 ? '_gTL' : '_gTR';
       if(on && !this[pk]){ if(this._gTapDir===d && terClock - (this._gTapT||-1e9) < GETO_TAP_MS) tap = true; this._gTapDir = d; this._gTapT = terClock; } this[pk] = on; }
     if((dEdge || tap) && free && !(this.rayT>0) && !(this.rayCd>0)){
-      this.rayT = GETO_RAY_MS; this.rayCd = GETO_RAY_CD; this.rayY0 = this.y; this.onGround = false; this.vy = -3; if(this.state!==S.AIR) this.ss(S.AIR);
+      this.rayT = GETO_RAY_MS; this.rayCd = GETO_RAY_CD; this.rayY0 = this.y; this.rayStartT = terClock; this.onGround = false; this.vy = -3; if(this.state!==S.AIR) this.ss(S.AIR);
       addRing(this.x+PW/2, this.y+PH, '#e89ab0', 50); addParts(this.x+PW/2, this.y+PH, '#f2b8c8', 12, 4); snd('dash', this.x); addSpeech(this.x+PW/2, this.y-16, 'STINGRAY', '#f2b8c8', 600);
     }
   }
@@ -18247,7 +18277,7 @@ function drawGetoBody(pl){
 const RYU_PUNCH_CD = 6000, RYU_PUNCH_REACH = 90, RYU_PUNCH_DMG = 18,   // Oct 17: 25 → 18
  RYU_PUNCH_LUNGE = 160, RYU_PUNCH_HOLD = 420, RYU_PUNCH_MISS = 750;
 const RYU_BEAM_CD = 6000, RYU_BEAM_WIND = 420, RYU_BEAM_DMG = 18, RYU_BEAM_LEN = 900, RYU_BEAM_H = 22, RYU_BEAM_H_OUT = 50;
-const RYU_ULT_WIND = 900, RYU_ULT_DMG = 30, RYU_ULT_DMG_OUT = 30, RYU_ULT_H = 180, RYU_ULT_H_OUT = 180;   // Oct 17: twice as big (90 + 90×Output before)
+const RYU_ULT_WIND = 900, RYU_ULT_DMG = 100, RYU_ULT_DMG_OUT = 0, RYU_ULT_H = 180, RYU_ULT_H_OUT = 180;   // Oct 17: twice as big (90 + 90×Output before)
 const RYU_AIM_MAX = 1.35;   // aim range (rad) for Granite Blast and the ultimate (was 0.9)
 const RYU_OUT_STEP = 0.10, RYU_OUT_CAST = 320, RYU_OUT_CD = 1200, RYU_OUT_CE = 20, RYU_OUT_DMG = 0.8, RYU_OUT_TAKEN = 0.2, RYU_DMG_IN = 1.2;   // Oct 17: each use of his special = +10% Output (was hold to fill 45%/s); he always takes 20% more
 const RYU_LASER_N = 5, RYU_LASER_DMG = 5, RYU_LASER_SPD = 9;   // Output Burst: homing lasers   // per second while charging · +80% damage dealt and +50% taken at 100%
@@ -18352,7 +18382,7 @@ Player.prototype._tickTodoGrab = function(dt){
 // REGGIE STAR — Contract Re-creation (Nov 27)
 // ═══════════════════════════════════════════════════════════════════
 const REG_CAR_CD = 6000, REG_CAR_DMG = 11, REG_KNIFE_CD = 3500, REG_KNIFE_DMG = 4, REG_RC_MAX = 6, REG_RC_MS = 2500;
-const REG_WALL_COST = 2, REG_NET_STUN = 1300, REG_NET_DMG = 4, REG_DROP_DMG = 8, REG_INN_HP = 12, REG_INN_COST = 2;
+const REG_WALL_COST = 2, REG_NET_STUN = 1300, REG_NET_DMG = 4, REG_DROP_DMG = 34, REG_INN_HP = 12, REG_INN_COST = 2;
 // Reggie's receipts are paper: soaked (standing in water, or just out of it) they can't be burned, so nothing he does with them works
 function regSoaked(p){ return dagonInWater(p); }
 function regGround(x, y){ return terGroundTop(x-10, 20, y, true); }
@@ -18426,7 +18456,7 @@ function drawReggieBody(pl){
 // URO TAKAKO — Sky Manipulation (Nov 27)
 // ═══════════════════════════════════════════════════════════════════
 const URO_WAVE_CD = 5000, URO_WAVE_DMG = 7, URO_BREAK_CD = 5500, URO_BREAK_DMG = 10, URO_BREAK_MS = 380, URO_BREAK_SPD = 13;
-const URO_MIR_REQ = 30, URO_MIR_MS = 1500, URO_MIR_R = 70, URO_SKY_WIND = 550, URO_SKY_DMG = 20, URO_SKY_AIR = 26, URO_TIB_R = 560, URO_TIB_WIND = 420, URO_TIB_HIT = 58;
+const URO_MIR_REQ = 30, URO_MIR_MS = 1500, URO_MIR_R = 70, URO_SKY_WIND = 550, URO_SKY_DMG = 40, URO_SKY_AIR = 100, URO_TIB_R = 560, URO_TIB_WIND = 420, URO_TIB_HIT = 58;
 // Thin Ice Breaker: she doesn't hit you — she hits the surface of the sky around you, which breaks like thin ice and slams into you
 function uroTib(p, x, y, dmg, delay, o){ olShot(p, Object.assign({kind:'urotib', x, y, delay:delay||0, life:(delay||0) + 380, dmg, r:URO_TIB_HIT, col:'#cfeaff', o:{rag:[(Math.sign(x - (p.x+PW/2)) || p.facing)*7, -8, RAGD_MS*0.8]}}, o||{})); }
 Player.prototype._uroAbilities = function(dt, e1, e2, e3, eD, blocked){
@@ -20251,13 +20281,13 @@ const CPU_BOT = (function(){
   }
 
   // ------------------------------------------------------------ Maximum Output
-  function moCooldown(S){ return S.me.type === 'gojo' ? 9300 : 6300; }
+  function moCooldown(S){ return S.me.type === 'gojo' ? 13300 : 10300; }
   // try to fire Maximum Output move n (1/2). returns true if the request is in progress.
   function useMO(S, n, opts){
     const m = S.m; opts = opts || {};
     m.moCD = m.moCD || {1: 0, 2: 0};
     if(S.t < m.moCD[n]) return false;
-    if(S.ce < (opts.ce || 20)) return false;
+    if(S.ce < (opts.ce || 40)) return false;   // Nov 27: a Max Output move costs 40
     if(S.busy || S.locked) return false;
     if(m.mo && m.mo.n !== n) return false;
     if(!S.me.varMode){ S.tap('vtog'); m.mo = {n, t: S.t, aim: opts.aim, hold: opts.hold}; return true; }
@@ -21164,12 +21194,14 @@ function drawMapHaz(){
 // how many of its presses get through, whether it guards, and how often it lands Black Flash rings.
 const CPU = { on:false, lvl:'normal', mem:{}, prev:{}, f:0 };
 const CPU_LEVELS = {
-  easy:   {every:3, drop:0.4, block:0.35, bf:0.25, mo:false, abGap:1800, label:'EASY'},
-  normal: {every:2, drop:0.15, block:0.6, bf:0.55, mo:true, abGap:1100, label:'NORMAL'},
-  hard:   {every:1, drop:0, block:1, bf:0.9, mo:true, abGap:650, label:'HARD'},
+  easy:   {every:3, drop:0.4, block:0.35, bf:0.25, mo:false, abGap:1800, ad:0.15, label:'EASY'},
+  normal: {every:2, drop:0.15, block:0.6, bf:0.55, mo:true, abGap:1100, ad:0.45, label:'NORMAL'},
+  hard:   {every:1, drop:0, block:1, bf:0.9, mo:true, abGap:650, ad:1, label:'HARD'},   // ad (Nov 27): chance it answers an enemy domain with its anti-domain / clash
 };
 function cpuSpecial(p){ let best = null; for(const [f, c] of TRAIN_METERS){ if(f==='domainCharge' || typeof p[f]!=='number') continue; let req = 0; try{ req = eval(c); }catch(e){} if(req>0) best = Math.max(best||0, Math.min(1, p[f]/req)); } return best; }
-function cpuReady(p, slot){ const t = CE_SLOTS[p.type] && CE_SLOTS[p.type][slot]; if(!t) return null; return !(p[t[0]]>0); }
+// Nov 27: 'ready' also means enough cursed energy — otherwise the bot kept pressing a move it couldn't pay for instead of punching
+function cpuCeOk(p, slot){ try{ return ceInfinite(p) || p.type==='toji' || (p.ce||0) + 1e-6 >= ceNeed(p, slot) || ceFollow(p, slot); }catch(e){ return true; } }
+function cpuReady(p, slot){ const t = CE_SLOTS[p.type] && CE_SLOTS[p.type][slot]; if(!t) return null; return !(p[t[0]]>0) && cpuCeOk(p, slot); }
 function cpuPub(p, lives, opp){
   if(!p) return null;
   const x = {   // extra facts the bot needs for the reworked kits and new mechanics
@@ -21183,7 +21215,7 @@ function cpuPub(p, lives, opp){
     oppSoul: opp && opp.soulMax ? opp.soul/opp.soulMax : 1 };
   return {type:p.type, name:p.name, x:p.x, y:p.y, w:PW, h:PH, cx:p.x+PW/2, cy:p.y+PH/2, vx:p.vx, vy:p.vy, facing:p.facing, onGround:!!p.onGround,
     hp:p.hp, maxHp:p.maxHp||100, lives, ce:p.ce, ceMax:p.ceMax, state:p.state, varMode:!!p.varMode,
-    ult:Math.min(1,(p.domainCharge||0)/DOMAIN_CHARGE_REQ), special:cpuSpecial(p), ready:{ab1:cpuReady(p,'ab1'), ab2:cpuReady(p,'ab2')},
+    ult:Math.min(cpuCeOk(p, 'ult') ? 1 : 0.99,(p.domainCharge||0)/DOMAIN_CHARGE_REQ), special:cpuCeOk(p, 'ab3') ? cpuSpecial(p) : Math.min(0.99, cpuSpecial(p)||0), ready:{ab1:cpuReady(p,'ab1'), ab2:cpuReady(p,'ab2')},
     item:p.item||null, hittable:!!p.hittable, x_:x};
 }
 function cpuProjectiles(me){
@@ -21215,9 +21247,15 @@ function cpuHeld(){
     const fresh = !CPU.prev[k];
     if(fresh && ['ab1','ab2','ab3','ult'].includes(k) && Math.random() < L.drop) continue;   // a slower player misses chances
     if(k==='vtog' && !L.mo && !me.varMode) continue;
+    if(k==='ult' && cpuDomainFroze(m, me, L)) continue;   // Nov 27: a weaker CPU often freezes when your domain opens
     out[k] = true; }
   CPU.prev = held; CPU.hold = {}; for(const k of ['left','right','down','block']) if(out[k]) CPU.hold[k] = true;
   return out;
+}
+function cpuDomainFroze(m, me, L){
+  const d = activeDomain; if(!d || d.owner===me){ m.adRoll = null; return false; }
+  if(m.adRoll == null || m.adDom !== d){ m.adDom = d; m.adRoll = Math.random() < (L.ad==null ? 1 : L.ad); }
+  return !m.adRoll;
 }
 function cpuStart(lvl){ CPU.on = true; CPU.lvl = lvl || 'normal'; CPU.mem = {}; CPU.prev = {}; CPU.f = 0; window._olForce = true; }
 function cpuStop(){ if(CPU.on){ CPU.on = false; window._olForce = false; } }
@@ -21480,7 +21518,7 @@ const MOVE_INFO = {
   yuta:     [['ab1','Slice & Dice','Five slashes that drag the target (20).'], ['ab2','CE Discharge','A burst all around him (12, 25 CE).'],
              ['ab3','Summon Rika · special','Rika (50 HP) follows you 45s; press again to switch Offensive / Defensive / Support.'], ['ult','Authentic Mutual Love','Domain (no freeze): katanas keep spawning — each = speed, random Copy, Jacob\'s Ladder charge.'], ['move','Special-Grade Speed','Fastest runner.']],
   mechamaru:[['ab1','Ultra Spin','Dash through terrain, carry + stun (25).'], ['ab2','Mini Ultra Cannon','Short charge, aim, close-range blast (18).'],
-             ['ab3','Summon Puppet · super','AI Mechamaru for 20s. Press again to swap bodies with it.'], ['ult','Mode: Absolute','Giant mech 20s: big wall-piercing lasers + long cannon. Then you die.'], ['move','Boost On','Tap jump: hop. Hold jump on the ground: fly.']],
+             ['ab3','Summon Puppet · super','AI Mechamaru for 20s. Press again to swap bodies with it.'], ['ult','Mode: Absolute','Giant mech 20s: big wall-piercing lasers + long cannon; you survive it.'], ['move','Boost On','Tap jump: hop. Hold jump on the ground: fly.']],
   todo:     [['ab1','Haymaker','Huge-knockback punch (18); hits knocked-down foes. In the air: meteor dive.'], ['ab2','Boogie Woogie','Swap places; they keep their facing (back to you) and are stunned 0.75s.'],
              ['ab3','Imaginary Brother · super','His best friend rushes in for a 3-hit combo (17).'], ['ult','Vibraslap','Boogie Woogie has no cooldown for 20s.'], ['move','Heavyweight Landing','Big falls stun anyone close.']],
   choso:    [['ab1','Piercing Blood','Hold to charge (10–40), aim with up / down.'], ['ab2','Convergence','Blood orb follows you; detonate (12) — it leaves blood pools.'],
@@ -21500,7 +21538,7 @@ const MOVE_INFO = {
   meguna:   [['ab1','Nue Totality','A giant Nue calls down three lightning strikes (6 each).'], ['ab2','Agito','A merged shikigami charges through (5 x3); heals him 6.'],
              ['ab3','World Cutting Slash · super','Cuts space itself: 30, unblockable, through Infinity.'], ['ult','Malevolent Shrine','Sukuna\'s domain.'], ['move','King of Curses','10% faster; Maximum Output: Mahoraga, Cleave.']],
   takaba:   [['ab1','Rock Paper Scissors','Both pick in 1.8s. Loser takes 30. A tie = play again.'], ['ab2','1000 Years of Death','Teleports behind them (460px) and pokes: 14 + big launch.'],
-             ['ab3','Counter · super','0.45s stance: any hit in it does NO damage and stuns them.'], ['ult','The Truck','HONK. A truck drives through everything in their lane: 45.'], ['move','Comedian','12% of hits on him are just a gag (no damage).']],
+             ['ab3','Counter · super','0.45s stance: any hit in it does NO damage and stuns them.'], ['ult','The Truck','HONK. A truck drives through everything in their lane: 100 (a kill).'], ['move','Comedian','12% of hits on him are just a gag (no damage).']],
   mahito:   [['ab1','Human Deployment','Down+Q cycles: 3 humans (1) · Body Repel (2) · Soul Isomer (2, 26). No humans: the kiss (14).'], ['ab2','I Really am a Curse!','Dash; time the ring for a Black Flash (18 + 12 soul), else 6 + 10 soul.'],
              ['ab3','Idle Transfiguration · special','A palm on the soul: 50 soul damage.'], ['ult','Perfection / Distorted Killing','Domain: under 30% soul = death, else one touch kills. 2 BF + 75%: true form 20s.'], ['move','Soul Malleability','10 humans (+6 per soul kill). Melee = soul damage. Max Output: Spiky Wall, Self-Transfiguration.']],
   hanami:   [['ab1','Cursed Buds','3 seeds (7 each); each hit drains ~8% of their ultimate bar.'], ['ab2','Root Grab','Aimable root lash: grabs the foe and drags them to you (10).'],
@@ -21510,17 +21548,17 @@ const MOVE_INFO = {
   jogo:     [['ab1','Ember Insects','A straight fan of 5 fire bugs (3 each): +1s on their cooldowns for 10s.'], ['ab2','Flame Dash','Dash through them (6, burning); scorches the ground into lava.'],
              ['ab3','Lava Mound · super','A trap that fades nearly invisible: step on it = fire tower (26). Not in water.'], ['ult','Coffin of the Iron Mountain','Domain: burning + lava geysers. Max Output: giant Maximum: Meteor (38, 70 CE).'], ['move','Volcanic Body','Immune to burning, 5% faster.']],
   meimei:   [['ab1','Axe Chop','Overhead chop (20) floors them; spikes them out of the air.'], ['ab2','Axe Spin','Spinning axe, 3 hits around you (18 total).'],
-             ['ab3','Ui Ui','Place him, then teleport to him. Down + this key moves him.'], ['ult','Bird Strike','Steer a crow, press again: it dives and explodes (90).'], ['move','Axe Momentum','Full speed while swinging.']],
+             ['ab3','Ui Ui','Place him, then teleport to him. Down + this key moves him.'], ['ult','Bird Strike','Steer a crow, press again: it dives and explodes (100, a kill).'], ['move','Axe Momentum','Full speed while swinging.']],
   toji:     [['ab1','Flurry','Six quick hits with the tool in hand (24 + the tool\'s bonus; the chain: 30% damage from up to 750px, slower windup); hits knocked-down foes.'], ['ab2','Four-Step Stab','Dashes back and forth around them, closer each time, then a huge stab (24 + 2.5× tool bonus); hits knocked-down foes.'],
              ['ab3','Cursed Tools','No cooldown: Spear of Heaven (= the item; its drain / cooldown push / shatter only on a full combo\'s finisher) → Chain of a Thousand Miles (750px reach for his moves, 30% damage, slower windup) → Playful Cloud (= the item: harder, faster, longer punches).'], ['ult','Scope','10s: can\'t move or be hurt. Click the target once (or steer with the move keys + attack): pinned, then killed outright. A miss wastes it.'], ['move','Heavenly Restriction · Stamina','No CE, no vows or feats, never a Black Flash. 150 health. Speed and jump = stamina % (40–200): −2 / 5s, −20 a missed move, +5 a landed one, a full combo gives back its damage.']],
   ryu:      [['ab1','Granite Punch','A lunging punch. Lands = he steps back, charges, and blasts them (18). Whiff = long end lag.'], ['ab2','Granite Blast','Aimable beam (18), bigger with more Output.'],
-             ['ab3','Output · special','Each press: +10% Output (up to +80% damage dealt, +20% taken).'], ['ult','Maximum Granite Blast','Aimable, twice as big: a beam across the whole map (30 + up to 30).'], ['move','Cursed Energy Output','Biggest CE pool, takes 20% more. Max Output: homing Output Burst, Granite Barrage.']],
+             ['ab3','Output · special','Each press: +10% Output (up to +80% damage dealt, +20% taken).'], ['ult','Maximum Granite Blast','Aimable, twice as big: a beam across the whole map (100, a kill).'], ['move','Cursed Energy Output','Biggest CE pool, takes 20% more. Max Output: homing Output Burst, Granite Barrage.']],
   reggie:   [['ab1','Truck','Drives along the ground through everyone (11, knockdown).'], ['ab2','Kitchen Knives','Three knives in a fan (4 each).'],
-             ['ab3','Net · special','2 receipts: snares the foe 1.3s (4), catches projectiles.'], ['ult','Car Drop','4 + 1 per receipt cars fall on them (8 each).'], ['move','Receipts','+1 every 2.5s, max 6; useless when wet. Max Output: Inn Stay (heal), Combat Knives.']],
+             ['ab3','Net · special','2 receipts: snares the foe 1.3s (4), catches projectiles.'], ['ult','Car Drop','4 + 1 per receipt cars fall on them (34 each).'], ['move','Receipts','+1 every 2.5s, max 6; useless when wet. Max Output: Inn Stay (heal), Combat Knives.']],
   uro:      [['ab1','Thin Ice Breaker','The sky around them shatters (7, launch).'], ['ab2','Sky Glide','Fast lunge, ground or air (10, knockdown).'],
-             ['ab3','Sky Distortion · special','1.5s: projectiles that reach her are turned back.'], ['ult','Shattered Sky','Whole map: 20, or 26 to anyone in the air.'], ['move','Sky Step','A second jump in the air. Max Output: Thin Ice Breaker Chain, Sky Lift.']],
+             ['ab3','Sky Distortion · special','1.5s: projectiles that reach her are turned back.'], ['ult','Shattered Sky','Whole map: 40, or a kill (100) on anyone in the air.'], ['move','Sky Step','A second jump in the air. Max Output: Thin Ice Breaker Chain, Sky Lift.']],
   geto:     [['ab1','Centipedes','3 red centipedes rush the foe (4 each).'], ['ab2','Kuchisake-Onna','Close range: trapped in her simple domain — press the shown key or get cut (15).'],
-             ['ab3','Mirror Curse · super','A mirror at your side for 6s that sends projectiles back.'], ['ult','Maximum: Uzumaki','Curse pool swarms until the foe or every curse dies (7.5, breaks blocks, 2 hits to kill). Hold = sacrifice: +3% and bigger; 15 sacrifices = they break terrain.'], ['move','Stingray','No dash: ride a stingray for 3s (max 200px up). 11s cooldown.']],
+             ['ab3','Mirror Curse · super','A mirror at your side for 6s that sends projectiles back.'], ['ult','Maximum: Uzumaki','Curse pool swarms until the foe or every curse dies (12, breaks blocks, 2 hits to kill). Hold = sacrifice: +3% and bigger; 15 sacrifices = they break terrain.'], ['move','Stingray','No dash: ride a stingray for 3s (max 200px up). 11s cooldown.']],
   kenjaku:  [['ab1','Maximum: Uzumaki','Aimable piercing spiral (22).'], ['ab2','Cursed Spirit','Minion hunts the foe and bites (10).'],
              ['ab3','Anti-Gravity · super','Fling nearby foes up, slam them down (20).'], ['ult','Womb Profusion','Domain: crushing gravity + damage ticks.'], ['feat','Swap back','Press the feat key again.']]
 };
