@@ -20,7 +20,7 @@ const ACTS = [['atk'],['ab1'],['ab2'],['ab3'],['ult'],['vtog','ab1'],['vtog','ab
       const bad = [];
       for(const [n, pl] of [['p1', p1], ['p2', p2]]) if(!(isFinite(pl.x) && isFinite(pl.y) && isFinite(pl.hp))) bad.push(n + ' not finite');
       const free = [S.IDLE, S.WALK, S.AIR, S.DEAD, S.BLOCK].includes(p1.state) || p1.respawnT > 0 || phase!=='fight';
-      if(!free && !(activeDomain || domainClash) && !p1.mechUltPhase /* Ultimate Mechamaru lasts 20s by design */) bad.push('p1 still in ' + p1.state + ' 15s later');
+      if(!free && !(activeDomain || domainClash) && !p1.mechUltPhase /* Ultimate Gearbolt lasts 20s by design */) bad.push('p1 still in ' + p1.state + ' 15s later');
       return {mid, end: p1.state, bad, phase};
     }, [t, online, seq]); runs++;
     const newErrs = errs.slice(e0);

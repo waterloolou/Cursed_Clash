@@ -1,4 +1,4 @@
-# Cursed Clash game server (Cloudflare) — setup
+# Spirit Clash game server (Cloudflare) — setup
 
 Every online match gets its own small **server room on Cloudflare**, named after the 5-letter game code. The host and the joiner
 both connect to it over a secure WebSocket and the room passes their messages across. It replaces the slow free public relays

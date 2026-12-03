@@ -1,4 +1,4 @@
-// Cursed Clash — game server (Cloudflare Worker + Durable Objects)
+// Spirit Clash — game server (Cloudflare Worker + Durable Objects)
 //
 // Every online match gets its own little server room on Cloudflare, named after the 5-letter game code. The host's browser and
 // the joiner's browser both connect to that room over a WebSocket, and the room passes their messages straight across. Nothing

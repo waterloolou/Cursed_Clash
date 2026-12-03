@@ -1,4 +1,4 @@
-# Cursed Clash — quality gates
+# Spirit Clash — quality gates
 
 Set on Nov 16, 2026, before any of the work started. The game has to pass **all six gates on the same build** (VFX, section 6, was added on Nov 17).
 Each gate is checked by an independent reviewer agent that did not write the code. A reviewer either approves or rejects with a
@@ -27,7 +27,7 @@ and item sprites are ThEndNite's work: they are never edited here, and anything 
 | A1 | Every one of the 23 fighters (21 until Nov 27) has at least two drawn identifying features besides colour (hair, clothing, mask, weapon…), visible in fights and on the fighter-select tiles. Fighters with a sprite sheet count as passing. | 6 of 21 |
 | A2 | No overlapping or clipped text in the HUD, menus, toasts or speech bubbles in the review screenshots at 1280×720, 960×540 and 1920×1080. | fails (name tag over the HP bar, stacked speech bubbles) |
 | A3 | HUD and menu text contrast is at least 4.5 : 1 against what is behind it (sampled from screenshots). | not measured |
-| A4 | Each of the 6 stages (Ikebukuro Rooftops added Nov 27) has at least 3 depth layers, at least one ambient animation, and a foreground or lighting pass. | 2 of 5 |
+| A4 | Each of the 6 stages (City Rooftops added Nov 27) has at least 3 depth layers, at least one ambient animation, and a foreground or lighting pass. | 2 of 5 |
 | A5 | Every damaging hit shows a spark and a damage number; hits of 15+ shake the screen; a KO gets a distinct finish effect. | partly |
 | A6 | Menus (home, mode, stage, fighter select, pause, results, settings) share typefaces, palette and button style. | home differs |
 | A7 | No visual defects in the review set: hard-edged debug rectangles, wrong draw order, flicker, unstyled default controls. | — |
@@ -112,7 +112,7 @@ and item sprites are ThEndNite's work: they are never edited here, and anything 
 | F1 | **Graphics setting**: High / Low / Auto in Settings, remembered between visits. |
 | F2 | **FPS + ping meter**: a toggle in Settings; shows frame rate, and online the ping and link type. |
 | F3 | **Arcade mode** (VS CPU → Arcade): a ladder of 6 fights of rising difficulty ending in a boss, with a progress screen, a result screen and a saved best run. |
-| F4 | **Match results screen**: damage dealt, hits landed, best combo, Black Flashes and match time for both players, online too. |
+| F4 | **Match results screen**: damage dealt, hits landed, best combo, Spark Strikes and match time for both players, online too. |
 | F5 | **Playstyles in the game**: each fighter's playstyle shown on the fighter-select screen and in the wiki. |
 
 **Pass criteria**
@@ -148,5 +148,5 @@ rings, slashes, bursts, flashes, domain entrances. ThEndNite's auras and sprites
 | V4 | **Direction and weight**: hit sparks fly away from the attacker (the mean particle direction points away from the attacker on ≥ 90% of hits); hits of 15+ damage add a heavier impact than light hits (bigger burst, ring or flash, and the screen shake already required by A5). |
 | V5 | **Trails**: every projectile and beam that travels more than 150 px leaves a trail or motion streak behind it. |
 | V6 | **Identity**: each fighter's move effects use colours from that fighter's palette (`charColor` family or their documented technique colour); reviewer check per fighter, 0 fighters with mismatched effects. |
-| V7 | **Readable**: no move effect covers more than 60% of a fighter's body for longer than 0.5 s (domains, Rika and other summons excepted), and no effect is drawn over the HUD. |
+| V7 | **Readable**: no move effect covers more than 60% of a fighter's body for longer than 0.5 s (domains, Lumi and other summons excepted), and no effect is drawn over the HUD. |
 | V8 | **Budget**: with the effect changes, the Performance gate (P1–P4) still passes, and Low graphics keeps every effect's shape (fewer particles allowed). |

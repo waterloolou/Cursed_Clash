@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// CURSED CLASH — character portraits for the character select screen
+// SPIRIT CLASH — character portraits for the character select screen
 //
 // 1. Put your picture files in the "portraits" folder (next to index.html).
 // 2. Remove the // in front of a character and type the file name.
