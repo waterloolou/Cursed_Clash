@@ -1,0 +1,16 @@
+# Cursed Clash game server. Deploy from this folder:  npx wrangler login  then  npx wrangler deploy
+# Runs on the Workers Free plan: no card needed, and the free plan never charges (past the daily limit it just stops until midnight UTC).
+name = "cursed-clash-server"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]   # SQLite-backed Durable Objects are the kind the free plan includes
+
+[vars]
+ALLOWED_ORIGINS = "https://waterloolou.github.io"

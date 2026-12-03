@@ -470,7 +470,7 @@ canvas {
         <p>Anyone else who joins with the same code watches as a spectator. The host's computer runs the match, so keep the host's tab visible.</p>
         <h2>Lag (Oct 23)</h2>
         <p>The host's computer runs the match, so the joiner's moves have to travel to the host and back. To hide that, the joiner's screen now <b>predicts their own movement</b>: walking, jumping and falling happen the instant you press the key, then quietly line up with the host. Attacks and abilities still come from the host (it decides every hit), so they can still feel a little late on a slow connection.</p>
-        <p>The line at the bottom of the screen shows your ping and how you're linked: <b>DIRECT</b> (best), <b>VIA CLOUDFLARE</b> or <b>VIA RELAY</b> (a network blocked the direct link — school Wi-Fi, strict routers — so the game goes through a relay server; a little slower), or <b>VIA BACKUP RELAY</b> (the last resort, and much slower: try home Wi-Fi or a phone hotspot). The player with the better connection should host.</p>
+        <p>The line at the bottom of the screen shows your ping and how you're linked: <b>DIRECT</b> (best), <b>VIA CLOUDFLARE SERVER</b> (our own game server, used when a network blocks the direct link), <b>VIA CLOUDFLARE</b> or <b>VIA RELAY</b> (a network blocked the direct link — school Wi-Fi, strict routers — so the game goes through a relay server; a little slower), or <b>VIA BACKUP RELAY</b> (the last resort, and much slower: try home Wi-Fi or a phone hotspot). The player with the better connection should host.</p>
         <h2>If joining gets stuck</h2>
         <p>The join screen shows which step failed. "Can't reach the matchmaking server" usually means the network (often school Wi-Fi or a school laptop) is blocking it — try home Wi-Fi or a phone hotspot.</p>
         <h2>Local 2 player</h2>
@@ -22110,12 +22110,12 @@ const fromBits = b => { const o={}; INPUT_BITS.forEach((a,i)=>{ o[a]=!!(b&(1<<i)
 
 // ── Cloudflare TURN relay (Oct 24) ──
 // When two players can't link directly, WebRTC sends the traffic through a TURN relay. The free public ones below are shared
-// with the whole internet and often overloaded, so the game asks our own Worker (server/turn-worker.js) for a short-lived login
+// with the whole internet and often overloaded, so the game asks our own Worker (server/worker.js, /turn) for a short-lived login
 // to Cloudflare's TURN network. Fetched once when the page loads (and again before hosting / joining if it's missing or old);
 // if the Worker can't be reached the game just uses the public list. ?turn=<url> overrides the Worker, ?turn=0 turns it off.
 const TURN_ENDPOINT = '';   // set to the Worker's URL, e.g. 'https://cursed-clash-turn.<you>.workers.dev'
 const TURN = {ice:null, at:0, busy:null};
-function turnURL(){ const q = new URLSearchParams(location.search).get('turn'); if(q==='0') return ''; return q || TURN_ENDPOINT; }
+function turnURL(){ const q = new URLSearchParams(location.search).get('turn'); if(q==='0') return ''; return q || TURN_ENDPOINT || (serverURL() ? serverURL()+'/turn' : ''); }
 function turnFetch(){
   const url = turnURL(); if(!url) return Promise.resolve(null);
   if(TURN.ice && performance.now() - TURN.at < 12*3600e3) return Promise.resolve(TURN.ice);   // logins last 24h
@@ -22349,7 +22349,90 @@ async function relayJoin(code){
     Promise.all(RELAY_BROKERS.map(u => tryBroker(u).catch(() => {}))).then(() => { if(!won) finish({error: connected ? 'nohost' : 'server'}); });
   });
 }
-function relayStopAll(){ for(const c of (NET.relays||[])) try{ c.close(); }catch(e){} NET.relays = []; }
+function relayStopAll(){ for(const c of (NET.relays||[])) try{ c.close(); }catch(e){} NET.relays = []; serverStop(); }
+
+// ═══════════════════════════════════════════════════════════════════
+// CLOUDFLARE GAME SERVER (Dec 3) — our own server room for every match (server/worker.js, a Cloudflare Worker + Durable
+// Object). The host and the joiner both connect to the room for their game code over a secure WebSocket, and the room passes
+// messages across. Used when the two computers can't link directly (instead of the slow public relays), or for every match
+// with SERVER_ONLY / ?serveronly=1. The host's browser still runs the match. GAME_SERVER empty = off.
+//   ?server=<url> overrides GAME_SERVER, ?server=0 turns it off, ?serveronly=1 skips the direct link.
+// ═══════════════════════════════════════════════════════════════════
+const GAME_SERVER = '';     // the Worker's address, e.g. 'https://cursed-clash-server.<you>.workers.dev'
+const SERVER_ONLY = false;  // true: every online match goes through the server (no direct link)
+function serverURL(){ const q = new URLSearchParams(location.search).get('server'); if(q==='0') return ''; return String(q || GAME_SERVER).replace(/\/+$/, ''); }
+function serverOnly(){ return !!serverURL() && (SERVER_ONLY || new URLSearchParams(location.search).get('serveronly')==='1'); }
+function serverWS(path){ return serverURL().replace(/^http/, 'ws') + path; }
+// one link through the server, made to look like a PeerJS DataConnection (like RelayConn)
+class ServerConn {
+  constructor(ws, tx, peerId){ this.ws = ws; this.tx = tx; this.peer = peerId; this.open = false; this.relay = true; this.route = 'server'; this.h = {}; }
+  on(ev, fn){ (this.h[ev] || (this.h[ev] = [])).push(fn);
+    if(ev==='data' && this.q){ const q = this.q; this.q = null; for(const d of q) this.emit('data', d); }
+    return this; }
+  emit(ev, a){
+    if(ev==='data' && !(this.h.data||[]).length){ (this.q || (this.q = [])).push(a); return; }
+    for(const f of (this.h[ev]||[])) try{ f(a); }catch(e){ console.error(e); } }
+  send(str){ if(this.open) try{ this.tx(str); }catch(e){} }
+  get dataChannel(){ return {bufferedAmount: this.ws ? this.ws.bufferedAmount : 0}; }
+  _opened(){ if(this.open || this.gone) return; this.open = true; this.emit('open'); }
+  _closed(){ if(this.gone) return; this.gone = true; const was = this.open; this.open = false; if(was) this.emit('close'); }
+  close(){ if(this.gone) return; try{ this.onclose && this.onclose(); }catch(e){} this._closed(); }
+}
+function serverStop(){ const s = NET.srv; NET.srv = null; if(s){ s.dead = true; try{ s.ws && s.ws.close(1000); }catch(e){} } }
+// HOST: open the room for our code and accept everyone the server sends us. Reconnects if the server link drops.
+function serverHostStart(code, onReady, onTaken){
+  if(!serverURL()) return;
+  const alive = () => NET.role==='host' && NET.code===code;
+  const S = NET.srv = {dead:false, ws:null, links:{}};
+  const connect = () => {
+    if(S.dead || !alive()) return;
+    let ws; try{ ws = new WebSocket(serverWS('/room/'+code+'?role=host')); }catch(e){ return; }
+    S.ws = ws;
+    ws.onopen = () => { if(S.dead || !alive()){ try{ ws.close(); }catch(e){} return; } S.up = true; onReady && onReady(true); };
+    ws.onmessage = ev => {
+      if(S.dead || typeof ev.data!=='string') return;
+      const m = ev.data, k = m[0];
+      if(m==='!taken'){ S.taken = true; try{ ws.close(); }catch(e){} onTaken && onTaken(); return; }   // someone else is hosting this code
+      if(k==='D'){ const nl = m.indexOf('\n'); const L = S.links[m.slice(1, nl)]; if(L && !L.gone) L.emit('data', m.slice(nl+1)); }
+      else if(k==='J'){
+        const id = m.slice(1); const old = S.links[id]; if(old) old._closed();
+        const L = S.links[id] = new ServerConn(ws, str => { if(ws.readyState===1) ws.send('D'+id+'\n'+str); }, id);
+        L.onclose = () => { if(ws.readyState===1) ws.send('X'+id); };
+        netAccept(L); L._opened();
+      }
+      else if(k==='L'){ const L = S.links[m.slice(1)]; if(L){ delete S.links[m.slice(1)]; L._closed(); } }
+    };
+    ws.onclose = ev => {
+      if(S.ws!==ws) return; S.up = false;
+      for(const id in S.links){ S.links[id]._closed(); } S.links = {};
+      if(S.taken) return;
+      if(!S.dead && alive()) setTimeout(connect, 2000);                  // blip: open the room again for the next joiner
+    };
+  };
+  connect();
+}
+// GUEST: connect to the room for this code. Resolves with the link once the host's first message arrives, or {error}.
+function serverJoin(code){
+  return new Promise(resolve => {
+    if(!serverURL()){ resolve({error:'off'}); return; }
+    const id = Math.random().toString(36).slice(2,10);
+    let ws, done = false, conn = null;
+    const fin = r => { if(done) return; done = true; clearTimeout(to); resolve(r); };
+    const to = setTimeout(() => { try{ ws && ws.close(); }catch(e){} fin({error:'server'}); }, 7000);
+    try{ ws = new WebSocket(serverWS('/room/'+code+'?role=guest&id='+id)); }catch(e){ fin({error:'server'}); return; }
+    NET.srv = {dead:false, ws, links:{}};
+    conn = new ServerConn(ws, str => { if(ws.readyState===1) ws.send(str); }, 'H');
+    conn.onclose = () => { try{ ws.close(1000); }catch(e){} };
+    const gone = why => { if(!done) fin({error: why==='!nohost' ? 'nohost' : 'server'}); else conn._closed(); };
+    ws.onmessage = ev => {
+      if(typeof ev.data!=='string') return;
+      if(ev.data[0]==='!'){ gone(ev.data); try{ ws.close(); }catch(e){} return; }   // the room is closing this link (no host, host left…)
+      conn.emit('data', ev.data);                                       // kept until the game listens (RelayConn does the same)
+      if(!done){ fin(conn); conn._opened(); }                           // the host's welcome: we're linked
+    };
+    ws.onclose = ev => gone(ev.code===4004 ? '!nohost' : '!closed');
+  });
+}
 
 // ── HOST ──
 function netHost(){
@@ -22359,9 +22442,11 @@ function netHost(){
   let shown = false, peerDead = forceRelay || typeof Peer==='undefined';
   const show = () => { if(shown || NET.role!=='host' || NET.code!==code) return; shown = true; lbView('hosting'); lbStatus(''); document.getElementById('lbCode').textContent = code; };
   const relayUp = () => NET.relays && NET.relays.length > 0;
-  relayHostStart(code, show);
+  const sOnly = serverOnly();
+  if(!sOnly) relayHostStart(code, show);
+  serverHostStart(code, show, () => { if(NET.role==='host' && NET.code===code && !NET.guest){ clearTimeout(sto); netHost(); } });
   const sto = setTimeout(() => { if(NET.code===code && NET.role==='host' && !shown){ netReset(); lbView('main'); lbStatus(MSG_SERVER); } }, 12000);
-  if(peerDead) return;
+  if(peerDead || sOnly) return;
   turnReady(TURN.ice || !turnURL() ? 0 : 1500).then(() => { if(NET.role==='host' && NET.code===code && !NET.peer) netHostPeer(code, sto, show); });
 }
 function netHostPeer(code, sto, show){
@@ -22453,7 +22538,16 @@ function netJoin(code, turnWaited){
       console.warn('direct link failed ('+why+') — using relay');
       try{ NET.peer && NET.peer.destroy(); }catch(e){} NET.peer = null; NET.host = null;
       lbStatus(why==='peer peer-unavailable' ? 'Looking for game '+code+' on the relay…' : 'Direct link blocked — connecting through the relay server…', true);
-      const r = await relayJoin(code);
+      let r = null;
+      if(serverURL()){
+        lbStatus(why==='forced' ? 'Connecting to the Cloudflare server…' : 'No direct link — connecting through the Cloudflare server…', true);
+        r = await serverJoin(code);
+        if(!alive() || attached){ if(r && !r.error){ try{ r.close(); }catch(e){} } return; }
+        if(r && !r.error){ attach(r, ' (via Cloudflare server)'); return; }
+        if(serverOnly()) r = r || {error:'server'};
+        else { lbStatus('Trying the backup relays…', true); r = null; }
+      }
+      if(!r) r = await relayJoin(code);
       if(!alive() || attached){ if(r && !r.error){ try{ r.close(); }catch(e){} } return; }
       if(r && !r.error){ attach(r, ' (via relay)'); return; }
       // the host may simply not be ready yet (invite link opened right away): try again a couple of times
@@ -22463,7 +22557,7 @@ function netJoin(code, turnWaited){
         ? 'No game found with code '+code+'. Check the code, and make sure the host still has the game open on the code screen.'
         : MSG_SERVER);
     };
-    if(forceRelay || typeof Peer==='undefined'){ fallback('forced'); return; }
+    if(forceRelay || serverOnly() || typeof Peer==='undefined'){ if(serverOnly()) lbStatus('Connecting to the Cloudflare server…', true); fallback('forced'); return; }
     lbStatus('Step 1/3 · Reaching the matchmaking server…');
     const peer = new Peer(undefined, peerOpts()); NET.peer = peer;
     const sto = setTimeout(() => { if(NET.peer===peer && !peer.open) fallback('server timeout'); }, 8000);
@@ -22476,7 +22570,7 @@ function netJoin(code, turnWaited){
         if(st==='checking') lbStatus('Step 3/3 · Found the game — linking the two computers…', true);
         if((st==='failed' || st==='disconnected') && !conn.open) fallback('ice '+st);
       });
-      const to = setTimeout(() => { if(!conn.open) fallback('link timeout'); }, 9000);
+      const to = setTimeout(() => { if(!conn.open) fallback('link timeout'); }, serverURL() ? 6000 : 9000);
       conn.on('open', () => { clearTimeout(to); if(fellBack || attached || !alive()){ try{ conn.close(); }catch(e){} return; } netRouteCheck(conn); attach(conn, ''); });
     });
     // once the game link is up, a hiccup on the matchmaking socket must NOT tear it down
@@ -22634,7 +22728,7 @@ function netBroadcast(){
     if(tl.length && conn.terGen===terGen){ const pt = conn.pendTer; for(let k=0;k<tl.length;k++) pt.push(tl[k]); }
     const buf = conn.dataChannel ? conn.dataChannel.bufferedAmount : 0;
     if(buf > (conn.relay ? 128 : 384)*1024) continue;
-    if(conn.relay){ if(now - (conn.lastTx||0) < 40) continue; conn.lastTx = now; }   // relay: ~25 updates/s              // congested: skip a frame, deltas catch up next time
+    if(conn.relay){ if(now - (conn.lastTx||0) < (conn.route==='server' ? 32 : 40)) continue; conn.lastTx = now; }   // relay: ~25 updates/s              // congested: skip a frame, deltas catch up next time
     try{ netSend(conn, netSnapshot(conn)); }catch(e){}
   }
 }
@@ -22988,7 +23082,7 @@ function drawNetOverlay(){
   ctx.globalAlpha = 0.6; ctx.fillStyle = '#c8c3b9';
   let line = '';
   if(NET.role==='host') line = `HOSTING · CODE ${NET.code}` + (NET.specN||NET.conns.length>1 ? ` · ${Math.max(0,NET.conns.length-1)} watching` : '');
-  else line = (NET.spectator ? 'SPECTATING' : 'ONLINE') + ` · ${NET.code} · ${Math.round(NET.rtt)} ms` + (NET.host && NET.host.relay ? ' · VIA BACKUP RELAY (slow — home Wi-Fi or a hotspot usually links directly)'
+  else line = (NET.spectator ? 'SPECTATING' : 'ONLINE') + ` · ${NET.code} · ${Math.round(NET.rtt)} ms` + (NET.host && NET.host.route==='server' ? ' · VIA CLOUDFLARE SERVER' : NET.host && NET.host.relay ? ' · VIA BACKUP RELAY (slow — home Wi-Fi or a hotspot usually links directly)'
       : NET.host && NET.host.route==='cf' ? ' · VIA CLOUDFLARE' : NET.host && NET.host.route==='turn' ? ' · VIA RELAY' : ' · DIRECT');
   ctx.fillText(line, W/2, H-8);
   ctx.restore();
@@ -23571,8 +23665,8 @@ function loopFrame(ts){
 function meterText(){
   const fps = Math.max(1, Math.min(240, Math.round(1000/_ftAvg)));
   let t = `${fps} FPS · ${_ftAvg.toFixed(1)} ms · ${GFX.low ? 'LOW' : 'HIGH'}${GFX.mode==='auto' ? ' (AUTO)' : ''}`;
-  if(NET.role==='guest') t += ` · PING ${Math.round(NET.rtt||0)} ms · ` + (NET.host && NET.host.relay ? 'BACKUP RELAY' : NET.host && NET.host.route==='cf' ? 'CLOUDFLARE' : NET.host && NET.host.route==='turn' ? 'RELAY' : 'DIRECT');
-  else if(NET.role==='host' && NET.guest){ const g = NET.guest; t += ` · PING ${g.rtt ? Math.round(g.rtt) + ' ms' : '…'} · ` + (g.relay ? 'BACKUP RELAY' : g.route==='cf' ? 'CLOUDFLARE' : g.route==='turn' ? 'RELAY' : 'DIRECT'); }
+  if(NET.role==='guest') t += ` · PING ${Math.round(NET.rtt||0)} ms · ` + (NET.host && NET.host.route==='server' ? 'CLOUDFLARE SERVER' : NET.host && NET.host.relay ? 'BACKUP RELAY' : NET.host && NET.host.route==='cf' ? 'CLOUDFLARE' : NET.host && NET.host.route==='turn' ? 'RELAY' : 'DIRECT');
+  else if(NET.role==='host' && NET.guest){ const g = NET.guest; t += ` · PING ${g.rtt ? Math.round(g.rtt) + ' ms' : '…'} · ` + (g.route==='server' ? 'CLOUDFLARE SERVER' : g.relay ? 'BACKUP RELAY' : g.route==='cf' ? 'CLOUDFLARE' : g.route==='turn' ? 'RELAY' : 'DIRECT'); }
   return t;
 }
 function drawMeter(){

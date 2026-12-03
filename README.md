@@ -22,7 +22,10 @@ That's it. Everything is in that one file.
 - **🎲 Random**: pick the die on the character select screen to get a random fighter (never a banned one).
 - **🧪 Training (solo)** — just you, to test any character against a target that stands still and can't die. Includes the **Training Room**, a flat map with distance markers that only appears in training. Number keys: **1** infinite meters · **2** infinite cursed energy · **3** reset · **4** next fighter · **5** online vs classic combat · **0** hide the bar. Shows your combo damage live. No XP.
 
-## Latest: Reggie, Uro, three items, Ikebukuro Rooftops (Nov 27, v2.0)
+## Latest: our own game server on Cloudflare (Dec 3)
+Online matches that can't link directly now go through **our own Cloudflare server** instead of the slow free public relays. Every game code gets its own server room; the host and the joiner both connect to it and it passes the game across (the host's computer still runs the match). The game still tries a direct link first, then the server, then the old relays. The status line says **VIA CLOUDFLARE SERVER** when it's used. It runs on Cloudflare's free plan. Code and setup: [`server/README.md`](server/README.md). Details: [`changes/dec3-server.md`](changes/dec3-server.md).
+
+## Earlier: Reggie, Uro, three items, Ikebukuro Rooftops (Nov 27, v2.0)
 Full log with revert notes: [`changes/nov27.md`](changes/nov27.md).
 - **New fighter: Reggie Star** (zoner). Earns a **receipt** every 2.5s (up to 6). **Q** a car that drives along the ground, **E** three knives, **R** Receipt Wall (3 receipts: stops projectiles), **F** Receipt Storm (4 + one falling object per receipt). Max Output: Vending Machine, Knife Storm.
 - **New fighter: Uro Takako** (rushdown). **Sky Step**: a second jump in the air. **Q** Sky Wave, **E** Thin Ice Breaker (a lunge, also in the air), **R** Sky Mirror (sends projectiles back), **F** Inverted Sky (hits the whole map, harder against anyone in the air). Max Output: Sky Fold, Sky Lift.
@@ -63,7 +66,7 @@ Details in [`changes/oct27.md`](changes/oct27.md) (Oct 30 sections).
 Details in [`changes/oct27.md`](changes/oct27.md).
 
 ## Own relay server on Cloudflare (Oct 24)
-When a network blocks a direct link, online matches now go through **our own Cloudflare TURN relay** instead of overloaded public ones. A tiny Cloudflare Worker ([`server/turn-worker.js`](server/turn-worker.js)) hands out 24-hour logins. If it's down, the game falls back to the old relays. The status line now says **DIRECT**, **VIA CLOUDFLARE**, **VIA RELAY** or **VIA BACKUP RELAY**. Setup steps: [`server/README.md`](server/README.md). Details: [`changes/oct24-turn.md`](changes/oct24-turn.md).
+When a network blocks a direct link, online matches now go through **our own Cloudflare TURN relay** instead of overloaded public ones. A tiny Cloudflare Worker hands out 24-hour logins (since Dec 3 that's the `/turn` route of [`server/worker.js`](server/worker.js)). If it's down, the game falls back to the old relays. The status line now says **DIRECT**, **VIA CLOUDFLARE**, **VIA RELAY** or **VIA BACKUP RELAY**. Setup steps: [`server/README.md`](server/README.md). Details: [`changes/oct24-turn.md`](changes/oct24-turn.md).
 
 ## Fix: missing terrain online (Oct 24)
 - Over the relay a single lost message could leave a player with **no terrain** (or the wrong map's) for the whole match. Snapshots are now numbered and a gap triggers a full resend.
