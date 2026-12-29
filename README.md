@@ -22,7 +22,15 @@ That's it. Everything is in that one file.
 - **🎲 Random**: pick the die on the character select screen to get a random fighter (never a banned one).
 - **🧪 Training (solo)** — just you, to test any character against a target that stands still and can't die. Includes the **Training Room**, a flat map with distance markers that only appears in training. Number keys: **1** infinite meters · **2** infinite cursed energy · **3** reset · **4** next fighter · **5** online vs classic combat · **0** hide the bar. Shows your combo damage live. No XP.
 
-## Latest: graphics revamp (Dec 29)
+## Latest: Spirit Clash in 3D (Dec 29)
+Full notes and how to undo it: [`changes/dec29-3d.md`](changes/dec29-3d.md).
+- **Play in 3D**, from behind your fighter (**3rd person**) or through their eyes (**1st person**). The fights themselves are unchanged: same moves, hitboxes, balance and online play. Fighters still move along one line, like a 2.5D fighting game.
+- **3D fighters** are built from each fighter's own artwork every frame, so everyone keeps their look, colours and animations.
+- **3D stages:** solid, bevelled ground with smooth edges, painted with the stage's art, and PBR materials (metal shines, stone stays rough). Each stage's painted scenery stands behind the action. Walls between the camera and the fight become see-through, so nothing hides the fight.
+- **Graphics:** soft shadows, bounced light, glowing projectiles that light up their surroundings, bloom, haze, motion blur and a colour grade for each stage and domain. Domains wrap the whole view in their art.
+- **Settings → VIEW** (Auto / 3rd person / 1st person / 2D). Auto picks 3rd person with a graphics card and High graphics, otherwise 2D. In 3D, your right key always walks forward toward the opponent and left walks back.
+
+## Earlier: graphics revamp (Dec 29)
 Full notes and how to undo it: [`changes/dec29-fx.md`](changes/dec29-fx.md).
 - **PBR materials on every stage.** Every surface now has a material, and light reacts to it: metal and glass shine, stone, brick and leaves stay rough, and painted backgrounds get relief from their own shading. Each stage has its own sun, moon or spotlight, and projectiles, explosions, Spark Strikes and the fighters themselves light up what is around them.
 - **Motion blur** on fast fighters, projectiles and camera moves.

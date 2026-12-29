@@ -444,6 +444,7 @@ canvas {
         <h2>Graphics &amp; the FPS meter</h2>
         <p><b>Settings → GRAPHICS</b> (Nov 16) cycles <b>Auto / High / Low</b> and is remembered. <b>Low</b> draws the game at a smaller size and stretches it, switches glow off and spawns half the particles — everything that matters in a fight (attacks, warnings, the HUD) is still drawn, and it is roughly twice as fast on slow laptops. <b>Auto</b> (the default) starts on High and drops to Low by itself if the frame rate stays under about 43 for a couple of seconds, with a message on screen. <b>Settings → FPS METER</b> shows frames per second, frame time and the graphics mode in the bottom-left corner; online it also shows your <b>ping</b> and whether you are linked directly or through a relay, so you can tell a slow computer from a slow connection.</p>
         <p><b>Settings → EFFECTS</b> (Dec 29) cycles <b>Auto / On / Off</b> and is remembered. With effects on, every stage gets <b>PBR materials</b>: metal and glass catch the light, stone and brick stay rough, and painted backgrounds get relief. Each stage has its own key light, and projectiles, explosions, Spark Strikes and the fighters light up what is around them. You also get <b>motion blur</b> on fast movement and a <b>colour grade</b> for each stage and each domain. <b>Auto</b> turns effects on only with a real graphics card and High graphics. On a computer without one, or on Low, they stay off. Effects only change how the picture looks, never the fight. On High, terrain edges are smoothed by <b>subdivision</b> (rounded corners, sloped steps) and arms and legs bend in smooth curves. Hitboxes are unchanged.</p>
+        <p><b>Settings → VIEW</b> (Dec 29) cycles <b>Auto / 3rd person / 1st person / 2D</b> and is remembered. In 3D you watch the same fight from behind your fighter or through their eyes. Moves, hitboxes and online play are exactly the same, and fighters still move along one line. Your <b>right</b> key always walks <b>forward</b> (toward where the camera looks) and <b>left</b> walks back. Walls between the camera and the fight turn see-through. Auto uses 3rd person with a graphics card and High graphics, otherwise 2D.</p>
         <h2>Mouse in the menus</h2>
         <p>The mode, stage and fighter screens work with the mouse as well as the keys (Nov 16): <b>point</b> at a tile to move your cursor there, <b>left click</b> to confirm, <b>right click</b> to go back. In local 2 player the mouse belongs to Player 1. On the pause screen, <b>M</b> leaves the match.</p>
         <h2>Fighter looks, hit feedback and stage lighting</h2>
@@ -1010,6 +1011,7 @@ canvas {
         <button class="hm-it" id="auVoice">VOICES</button>
         <button class="hm-it" id="gfxBtn">GRAPHICS: AUTO</button>
         <button class="hm-it" id="fxBtn">EFFECTS: AUTO</button>
+        <button class="hm-it" id="viewBtn">VIEW: AUTO</button>
         <button class="hm-it" id="fpsBtn">FPS METER</button>
         <button class="hm-it hm-small" id="auFile">PLAY MY OWN MUSIC FILE</button>
         <button class="hm-it hm-small" id="auLab">VOICE LAB</button>
@@ -1035,6 +1037,7 @@ canvas {
   </div>
 </div>
 <button id="leaveBtn" hidden title="Back to the main menu">✕ MENU</button>
+<script src="three3d.js"></script>
 <script src="portraits.js"></script>
 <script>
 'use strict';
@@ -1363,7 +1366,7 @@ void main(){
   }
 
   function setMode(m){ if(!['auto','on','off'].includes(m)) m = 'auto'; st.mode = m; try{ localStorage.setItem('cc_fx', JSON.stringify({mode:m})); }catch(e){} }
-  return {frame, gridDirty, setMode, get mode(){ return st.mode; }, get on(){ return st.on; }, get state(){ return st; }, enabled, GRADES, STAGE, makeLut};
+  return {frame, gridDirty, setMode, get mode(){ return st.mode; }, get on(){ return st.on; }, get state(){ return st; }, enabled, GRADES, STAGE, makeLut, MATS};
 })();
 
 // ═══════════════════════════════════════════════════════════════════
@@ -1458,6 +1461,437 @@ function subLimb(c, x0, y0, x1, y1, x2, y2){
   const pts = _sdChaikin([[x0, y0], [x1, y1], [x2, y2]], false, 2);
   for(let i=1;i<pts.length;i++) c.lineTo(pts[i][0], pts[i][1]);
 }
+// ═══════════════════════════════════════════════════════════════════
+// 3D VIEW (Dec 29): the same fight, drawn in 3D with three.js (three3d.js), seen from behind your fighter (3RD PERSON) or
+// through their eyes (1ST PERSON). Nothing about the fight changes: the simulation, hitboxes, balance, replays and online play
+// are the 2D game's, and the fight still happens along one line (2.5D). Only the picture is new:
+//  - Fighters are 3D models built every frame from the fighter's own drawing: every stroke of the 2D art becomes a rounded tube,
+//    every filled circle a sphere, every filled shape a thin solid, every image a panel — so all fighters keep their exact
+//    look, colours and animations, in 3D.
+//  - Terrain is the subdivided outline extruded into solid ground (bevelled), painted with the stage's own terrain art, with
+//    per-material PBR (roughness/metalness from the terrain grid) and a bump map; it re-extrudes when terrain breaks.
+//  - The stage's painted background is the backdrop; a domain wraps the whole view in its art.
+//  - Effects (projectiles, slashes, beams, numbers…) are drawn by the 2D code into a layer that stands on the fight line, plus
+//    3D glows and real point lights for projectiles, explosions and Spark Strikes.
+//  - Make-it-better ladder: PBR, soft shadows, bounced light (environment + sky/ground fill), dynamic lights, emissive bloom,
+//    haze, camera motion blur, and the stage/domain colour grade last.
+// Settings → VIEW: AUTO (3rd person with a real graphics card and High graphics, else 2D) / 3RD PERSON / 1ST PERSON / 2D.
+// In 3D, ←/→ (your left/right keys) mean back/forward from the camera, so forward always walks toward the camera's view.
+// ═══════════════════════════════════════════════════════════════════
+var R3D_HIDE = false;   // true while the 2D effects pass runs: fighters are not drawn there (they are 3D models)
+const R3D = (() => {
+  const st = {mode:'auto', ok:false, tried:false, why:'', on:false, dir:1, ms:0, flip:false, keyMap:{}};
+  try{ const s = JSON.parse(localStorage.getItem('cc_view')||'null'); if(s && ['auto','3p','fp','2d'].includes(s.mode)) st.mode = s.mode; }catch(e){}
+  { let q = null; try{ q = new URLSearchParams(location.search).get('view'); }catch(e){} if(['auto','3p','fp','2d'].includes(q)) st.mode = q; }
+  const DEPTH = 220;
+  const FX = {shadows:true, lights:true, bloom:true, blur:true, haze:true, grade:true};   // one switch per technique (R3D.FX)   // how deep the ground is, front to back (world px)
+  let T, R, scene, camera, rtScene, rtA, fsq, fsCam, mbMat, finMat, bloom, key, hemi, glowTex;
+  let terMesh = null, terKey = '', terT = 0, terTex = null, pbrTex = null, bumpTex = null, bgMesh = null, bgKey = '', bgTex = null, skyCol = null;
+  let fxCv, fxG, fxTex, fxMesh, domTex = null, domSrc = null;
+  let figO, figA, imgPool = [], glowPool = [], lightPool = [];
+  let prevVP = null, lutKey = '', lutTo = '', lutMix = 1, lut0, lut1;
+  const camPos = {x:0, y:0, z:0, tx:0, ty:0, ok:false};
+  let cut = null;
+
+  function setMode(m){ if(!['auto','3p','fp','2d'].includes(m)) m = 'auto'; st.mode = m; try{ localStorage.setItem('cc_view', JSON.stringify({mode:m})); }catch(e){} }
+  function view(){   // what the camera does right now: '3p', 'fp' or '' (2D)
+    if(st.mode==='2d') return '';
+    if(typeof THREE==='undefined') return '';
+    if(st.mode==='auto'){ try{ PFX.enabled(); }catch(e){} const s = PFX.state; if(GFX.low || !s.tried || !s.ok || s.sw) return ''; }
+    if(!st.tried) init();
+    return st.ok ? (st.mode==='fp' ? 'fp' : '3p') : '';
+  }
+  function active(){ return inArena() && !!view(); }
+  function me(){ return typeof NET!=='undefined' && NET.role==='guest' && !NET.spectator ? p2 : p1; }
+
+  // ── left/right become back/forward from the camera (only for real key presses of the fighter the camera follows) ──
+  function mapKey(code, down){
+    if(!down){ const m = st.keyMap[code]; delete st.keyMap[code]; return m || code; }
+    let out = code;
+    try{ if(st.on && phase==='fight' && st.flip){ const c = me() && me().ctrl; if(c){ if(code===c.left) out = c.right; else if(code===c.right) out = c.left; } } }catch(e){}
+    st.keyMap[code] = out; return out;
+  }
+
+  function lin(v){ return Math.pow(v, 2.2); }
+  const _cc = {};
+  function col(s, fb){   // canvas colour string → [r,g,b,a] (linear rgb)
+    if(typeof s!=='string') return fb;
+    const c = _cc[s]; if(c) return c;
+    let r = null, m;
+    if((m = s.match(/^#([0-9a-f]{6})$/i))) r = [parseInt(m[1].slice(0,2),16)/255, parseInt(m[1].slice(2,4),16)/255, parseInt(m[1].slice(4,6),16)/255, 1];
+    else if((m = s.match(/rgba?\(([^)]+)\)/))){ const v = m[1].split(',').map(parseFloat); r = [v[0]/255, v[1]/255, v[2]/255, v.length > 3 ? v[3] : 1]; }
+    if(!r) return fb;
+    r = [lin(r[0]), lin(r[1]), lin(r[2]), r[3]];
+    if(Object.keys(_cc).length < 2000) _cc[s] = r; return r;
+  }
+
+  // ═══ 2D drawing → 3D primitives ═══
+  // A recording canvas: the fighter's own draw() runs on it, and every path it strokes or fills is kept (in world coordinates)
+  function makeRec(){
+    const cv = document.createElement('canvas'); cv.width = cv.height = 2;
+    const g = cv.getContext('2d'); const Rc = {g, prims:[], path:[], cur:null};
+    const M = () => g.getTransform();
+    const P = (m, x, y) => [m.a*x + m.c*y + m.e, m.b*x + m.d*y + m.f];
+    const sc = m => Math.sqrt(Math.abs(m.a*m.d - m.b*m.c)) || 1;
+    const last = () => Rc.cur && Rc.cur.p.length ? Rc.cur.p[Rc.cur.p.length-1] : null;
+    g.beginPath = () => { Rc.path = []; Rc.cur = null; };
+    g.moveTo = (x, y) => { Rc.cur = {p:[P(M(), x, y)], closed:false}; Rc.path.push(Rc.cur); };
+    g.lineTo = (x, y) => { if(!Rc.cur) return g.moveTo(x, y); Rc.cur.p.push(P(M(), x, y)); };
+    g.closePath = () => { if(Rc.cur){ Rc.cur.closed = true; Rc.cur = {p:[Rc.cur.p[0]], closed:false}; Rc.path.push(Rc.cur); } };
+    const curve = (fn, n) => { const m = M(), inv = m.inverse(), l = last(); let a = l ? [inv.a*l[0] + inv.c*l[1] + inv.e, inv.b*l[0] + inv.d*l[1] + inv.f] : null;
+      for(let i=1;i<=n;i++){ const q = fn(i/n, a); if(!Rc.cur) g.moveTo(q[0], q[1]); else Rc.cur.p.push(P(m, q[0], q[1])); } };
+    g.quadraticCurveTo = (cx, cy, x, y) => curve((t, a) => { a = a || [cx, cy]; const u = 1-t; return [u*u*a[0] + 2*u*t*cx + t*t*x, u*u*a[1] + 2*u*t*cy + t*t*y]; }, 5);
+    g.bezierCurveTo = (c1x, c1y, c2x, c2y, x, y) => curve((t, a) => { a = a || [c1x, c1y]; const u = 1-t;
+      return [u*u*u*a[0] + 3*u*u*t*c1x + 3*u*t*t*c2x + t*t*t*x, u*u*u*a[1] + 3*u*u*t*c1y + 3*u*t*t*c2y + t*t*t*y]; }, 7);
+    const arcPts = (x, y, rx, ry, rot, a0, a1, ccw) => {
+      const m = M(); let sw = a1 - a0; if(ccw && sw > 0) sw -= Math.PI*2; if(!ccw && sw < 0) sw += Math.PI*2;
+      const full = Math.abs(sw) >= Math.PI*2 - 0.01; if(full) sw = ccw ? -Math.PI*2 : Math.PI*2;
+      const n = Math.max(6, Math.min(28, Math.ceil(Math.abs(sw)*Math.max(rx, ry)*sc(m)/6)));
+      const fresh = !Rc.cur || Rc.cur.p.length===0 || (Rc.cur.p.length===1 && !Rc.cur.circle);
+      if(!Rc.cur){ Rc.cur = {p:[], closed:false}; Rc.path.push(Rc.cur); }
+      if(fresh && full && Rc.cur.p.length <= 1){ Rc.cur.p = []; Rc.cur.circle = {c:P(m, x, y), r:(rx + ry)/2*sc(m)}; }
+      const cr = Math.cos(rot), sr = Math.sin(rot);
+      for(let i=0;i<=n;i++){ const a = a0 + sw*i/n, ex = Math.cos(a)*rx, ey = Math.sin(a)*ry; Rc.cur.p.push(P(m, x + ex*cr - ey*sr, y + ex*sr + ey*cr)); }
+    };
+    g.arc = (x, y, r, a0, a1, ccw) => arcPts(x, y, Math.abs(r), Math.abs(r), 0, a0, a1, ccw);
+    g.ellipse = (x, y, rx, ry, rot, a0, a1, ccw) => arcPts(x, y, Math.abs(rx), Math.abs(ry), rot||0, a0, a1, ccw);
+    g.rect = (x, y, w, h) => { const m = M(); Rc.cur = {p:[P(m,x,y), P(m,x+w,y), P(m,x+w,y+h), P(m,x,y+h)], closed:true}; Rc.path.push(Rc.cur); Rc.cur = null; };
+    g.roundRect = (x, y, w, h) => g.rect(x, y, w, h);
+    const style = (s, fill) => { const c = col(s, null); return c ? [c[0], c[1], c[2], c[3]*g.globalAlpha] : null; };
+    const add = g.globalCompositeOperation;
+    g.stroke = a => { if(a) return; const c = style(g.strokeStyle); const m = M(); if(!c) return;
+      const w = g.lineWidth*sc(m), lighter = g.globalCompositeOperation==='lighter';
+      for(const s of Rc.path){ if(s.p.length < 2) continue; const pts = s.closed ? s.p.concat([s.p[0]]) : s.p; Rc.prims.push({k:'tube', pts, r:Math.max(0.6, w/2), c, add:lighter}); } };
+    g.fill = a => { if(a && typeof a!=='string') return; const c = style(g.fillStyle); if(!c) return; const lighter = g.globalCompositeOperation==='lighter';
+      for(const s of Rc.path){ if(s.circle){ Rc.prims.push({k:'ball', c:s.circle.c, r:s.circle.r, col:c, add:lighter}); continue; }
+        if(s.p.length >= 3) Rc.prims.push({k:'poly', pts:s.p, c, add:lighter}); } };
+    g.fillRect = (x, y, w, h) => { const c = style(g.fillStyle); if(!c) return; const m = M(); Rc.prims.push({k:'poly', pts:[P(m,x,y), P(m,x+w,y), P(m,x+w,y+h), P(m,x,y+h)], c, add:g.globalCompositeOperation==='lighter'}); };
+    g.strokeRect = (x, y, w, h) => { g.beginPath(); g.rect(x, y, w, h); g.stroke(); };
+    g.drawImage = (img, ...a) => { if(!img || !img.width) return; const m = M();
+      let sx = 0, sy = 0, sw = img.width, sh = img.height, dx, dy, dw, dh;
+      if(a.length===2){ [dx, dy] = a; dw = sw; dh = sh; } else if(a.length===4){ [dx, dy, dw, dh] = a; } else if(a.length===8){ [sx, sy, sw, sh, dx, dy, dw, dh] = a; } else return;
+      Rc.prims.push({k:'img', img, q:[P(m,dx,dy), P(m,dx+dw,dy), P(m,dx+dw,dy+dh), P(m,dx,dy+dh)], uv:[sx/img.width, sy/img.height, (sx+sw)/img.width, (sy+sh)/img.height], a:g.globalAlpha, add:g.globalCompositeOperation==='lighter'}); };
+    for(const k of ['fillText','strokeText','clearRect','clip','putImageData']) g[k] = () => {};
+    return Rc;
+  }
+  let rec = null;
+
+  // growable vertex buffers for one dynamic mesh
+  function dyn(material, normals){
+    const geo = new T.BufferGeometry(); const mesh = new T.Mesh(geo, material); mesh.frustumCulled = false;
+    const B = {mesh, geo, cap:0, n:0, pos:null, nor:null, col:null, normals};
+    B.reset = () => { B.n = 0; };
+    B.grow = need => { if(B.n + need <= B.cap) return; let c = Math.max(4096, B.cap*2); while(c < B.n + need) c *= 2;
+      const np = new Float32Array(c*3), nc = new Float32Array(c*3), nn = normals ? new Float32Array(c*3) : null;
+      if(B.pos){ np.set(B.pos.subarray(0, B.n*3)); nc.set(B.col.subarray(0, B.n*3)); if(nn) nn.set(B.nor.subarray(0, B.n*3)); }
+      B.pos = np; B.col = nc; B.nor = nn; B.cap = c;
+      geo.setAttribute('position', new T.BufferAttribute(np, 3)); geo.setAttribute('color', new T.BufferAttribute(nc, 3)); if(nn) geo.setAttribute('normal', new T.BufferAttribute(nn, 3)); };
+    B.v = (x, y, z, nx, ny, nz, r, g, b) => { const i = B.n*3; B.pos[i] = x; B.pos[i+1] = y; B.pos[i+2] = z; B.col[i] = r; B.col[i+1] = g; B.col[i+2] = b;
+      if(B.nor){ B.nor[i] = nx; B.nor[i+1] = ny; B.nor[i+2] = nz; } B.n++; };
+    B.done = () => { geo.setDrawRange(0, B.n); for(const k of ['position','color','normal']){ const at = geo.getAttribute(k); if(at){ at.needsUpdate = true; at.clearUpdateRanges && at.clearUpdateRanges(); } }
+      geo.boundingSphere = null; };
+    return B;
+  }
+  // ── primitive builders (input in world px, y down; output in 3D, y up) ──
+  const SEG = 6, cosT = [], sinT = []; for(let i=0;i<=SEG;i++){ cosT.push(Math.cos(i/SEG*Math.PI*2)); sinT.push(Math.sin(i/SEG*Math.PI*2)); }
+  function tube(B, pts, r, z, c){
+    B.grow((pts.length - 1)*SEG*6 + pts.length*96);
+    for(let s=0;s<pts.length-1;s++){
+      const ax = pts[s][0], ay = H - pts[s][1], bx = pts[s+1][0], by = H - pts[s+1][1];
+      let dx = bx - ax, dy = by - ay; const l = Math.hypot(dx, dy); if(l < 0.01) continue; dx /= l; dy /= l;
+      const ux = -dy, uy = dx;   // in-plane perpendicular; the other axis is z
+      for(let k=0;k<SEG;k++){
+        const n0 = [ux*cosT[k], uy*cosT[k], sinT[k]], n1 = [ux*cosT[k+1], uy*cosT[k+1], sinT[k+1]];
+        const a0 = [ax + n0[0]*r, ay + n0[1]*r, z + n0[2]*r], a1 = [ax + n1[0]*r, ay + n1[1]*r, z + n1[2]*r];
+        const b0 = [bx + n0[0]*r, by + n0[1]*r, z + n0[2]*r], b1 = [bx + n1[0]*r, by + n1[1]*r, z + n1[2]*r];
+        for(const [p, n] of [[a0,n0],[b0,n0],[b1,n1],[a0,n0],[b1,n1],[a1,n1]]) B.v(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2]);
+      }
+    }
+    if(B.normals) for(const p of pts) ball(B, p[0], p[1], r, z, c, 4);
+  }
+  function ball(B, x, y, r, z, c, q){
+    const la = q || (r > 6 ? 6 : 4), lo = la*2; B.grow(la*lo*6); const Y = H - y;
+    const pt = (i, j) => { const t = i/la*Math.PI, p = j/lo*Math.PI*2; return [Math.sin(t)*Math.cos(p), Math.cos(t), Math.sin(t)*Math.sin(p)]; };
+    for(let i=0;i<la;i++) for(let j=0;j<lo;j++){
+      const a = pt(i,j), b = pt(i+1,j), d = pt(i+1,j+1), e = pt(i,j+1);
+      for(const n of [a,b,d,a,d,e]) B.v(x + n[0]*r, Y + n[1]*r, z + n[2]*r, n[0], n[1], n[2], c[0], c[1], c[2]);
+    }
+  }
+  function slab(B, pts, z, h, c){
+    if(pts.length < 3) return;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for(const p of pts){ x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    if(x1 - x0 > 420 || y1 - y0 > 420 || x1 - x0 < 0.3 || y1 - y0 < 0.3) return;   // screen-size washes and slivers are not part of a body
+    const v2 = pts.map(p => new T.Vector2(p[0], H - p[1]));
+    let tri; try{ tri = T.ShapeUtils.triangulateShape(v2, []); }catch(e){ return; }
+    B.grow(tri.length*6 + pts.length*6);
+    for(const t of tri) for(const s of [1, -1]) for(const i of (s > 0 ? t : [t[0], t[2], t[1]])) B.v(v2[i].x, v2[i].y, z + h*s, 0, 0, s, c[0], c[1], c[2]);
+    if(B.normals) for(let i=0;i<v2.length;i++){ const a = v2[i], b = v2[(i+1)%v2.length]; let nx = b.y - a.y, ny = a.x - b.x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      for(const [p, s] of [[a,1],[b,1],[b,-1],[a,1],[b,-1],[a,-1]]) B.v(p.x, p.y, z + h*s, nx, ny, 0, c[0], c[1], c[2]); }
+  }
+  function sideOf(p){ return {x:(p.state===S.RAGD||p.state===S.SLAM||p.state===S.DEAD ? p.rdX : p.x) + PW/2, y:(p.state===S.RAGD||p.state===S.SLAM||p.state===S.DEAD ? p.rdY : p.y) + PH/2}; }
+  // record one fighter's drawing and turn it into geometry
+  function buildFighter(p, hide){
+    if(!p) return;
+    if(!rec) rec = makeRec();
+    rec.prims = []; rec.path = []; rec.cur = null;
+    const g = rec.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.lineWidth = 1;
+    const prev = ctx; ctx = g; const hid = R3D_HIDE; R3D_HIDE = false;
+    try{ p.draw(); }catch(e){ loopErr('3d fighter', e); } finally { ctx = prev; R3D_HIDE = hid; }
+    if(hide) return;
+    const N = rec.prims.length, step = Math.min(0.55, 26/Math.max(1, N));
+    rec.prims.forEach((q, i) => {
+      const z = (i - N/2)*step;
+      if(q.k==='img'){ imgs.push({q, z}); return; }
+      const c = q.k==='ball' ? q.col : q.c, a = c[3];
+      if(q.add){ if(a < 0.04) return; const cc = [c[0]*a, c[1]*a, c[2]*a];
+        if(q.k==='tube') tube(figA, q.pts, q.r, z, cc); else if(q.k==='ball') ball(figA, q.c[0], q.c[1], q.r, z, cc); else slab(figA, q.pts, z, 0.5, cc); return; }
+      if(a < 0.3) return;
+      if(q.k==='tube') tube(figO, q.pts, q.r, z, c);
+      else if(q.k==='ball') ball(figO, q.c[0], q.c[1], q.r, z, c);
+      else slab(figO, q.pts, z, 2.2, c);
+    });
+  }
+  const imgs = [];
+  const _imgTex = new WeakMap();
+  function texFor(img){
+    let t = _imgTex.get(img);
+    if(!t){ t = img instanceof HTMLCanvasElement ? new T.CanvasTexture(img) : new T.Texture(img); t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; t._dyn = img instanceof HTMLCanvasElement && img.width*img.height <= 256*256; _imgTex.set(img, t); }
+    else if(t._dyn) t.needsUpdate = true;
+    return t;
+  }
+  function drawImgs(){
+    let k = 0;
+    for(const {q, z} of imgs){
+      let m = imgPool[k];
+      if(!m){ const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(12), 3)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(8), 2)); geo.setIndex([0,1,2,0,2,3]);
+        m = new T.Mesh(geo, new T.MeshBasicMaterial({transparent:true, depthWrite:false, side:T.DoubleSide, toneMapped:false})); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); imgPool.push(m); }
+      const pa = m.geometry.getAttribute('position'), ua = m.geometry.getAttribute('uv');
+      q.q.forEach((p, i) => pa.setXYZ(i, p[0], H - p[1], z + 0.5));
+      ua.setXY(0, q.uv[0], 1 - q.uv[1]); ua.setXY(1, q.uv[2], 1 - q.uv[1]); ua.setXY(2, q.uv[2], 1 - q.uv[3]); ua.setXY(3, q.uv[0], 1 - q.uv[3]);
+      pa.needsUpdate = ua.needsUpdate = true; m.geometry.boundingSphere = null;
+      m.material.map = texFor(q.img); m.material.opacity = q.a; m.material.blending = q.add ? T.AdditiveBlending : T.NormalBlending; m.material.needsUpdate = true; m.visible = true; k++;
+    }
+    for(;k<imgPool.length;k++) imgPool[k].visible = false;
+    imgs.length = 0;
+  }
+
+  // ═══ terrain: subdivided outline → extruded, bevelled solid painted with the terrain art ═══
+  function buildTerrain(){
+    let loops; try{ loops = _sdTrace(0, 0, T_COLS, T_ROWS); }catch(e){ loops = []; }
+    const polys = loops.filter(L => L.closed && L.pts.length >= 3).map(L => (subdivOn() ? _sdSmooth(L.pts) : L.pts).map(p => [p[0], H - p[1]]));
+    const area = q => { let a = 0; for(let i=0;i<q.length;i++){ const p = q[i], n = q[(i+1)%q.length]; a += p[0]*n[1] - n[0]*p[1]; } return a/2; };
+    const inside = (pt, q) => { let c = false; for(let i=0, j=q.length-1; i<q.length; j=i++){ const a = q[i], b = q[j];
+      if((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1]) + a[0]) c = !c; } return c; };
+    const A = polys.map(area); let big = 0; A.forEach((a, i) => { if(Math.abs(a) > Math.abs(A[big])) big = i; });
+    const sgn = Math.sign(A[big] || 1), outs = [], holes = [];
+    polys.forEach((q, i) => (Math.sign(A[i])===sgn ? outs : holes).push(q));
+    const shapes = outs.map(q => new T.Shape(q.map(p => new T.Vector2(p[0], p[1]))));
+    for(const h of holes){ let best = -1, ba = 1e18; outs.forEach((o, i) => { const a = Math.abs(area(o)); if(a < ba && inside(h[0], o)){ ba = a; best = i; } });
+      if(best >= 0) shapes[best].holes.push(new T.Path(h.map(p => new T.Vector2(p[0], p[1])))); }
+    const geo = new T.ExtrudeGeometry(shapes, {depth:DEPTH, bevelEnabled:true, bevelThickness:4, bevelSize:2.5, bevelOffset:-1, bevelSegments:2, curveSegments:1, steps:1});
+    geo.translate(0, 0, -DEPTH/2);
+    const pos = geo.getAttribute('position'), uv = new Float32Array(pos.count*2), uv1 = new Float32Array(pos.count*2);
+    for(let i=0;i<pos.count;i++){ const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      uv[i*2] = x/W; uv[i*2+1] = y/H; uv1[i*2] = (x + z*0.7)/70; uv1[i*2+1] = (y + z*0.5)/70; }
+    geo.computeVertexNormals();
+    // tops and sides sample the art a little inside the surface, so they take the material's colour instead of its dark outline
+    { const nr = geo.getAttribute('normal'); for(let i=0;i<pos.count;i++){ const nz = nr.getZ(i); if(Math.abs(nz) < 0.7){ uv[i*2] -= nr.getX(i)*7/W; uv[i*2+1] -= nr.getY(i)*7/H; } } }
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setAttribute('uv1', new T.BufferAttribute(uv1, 2));
+    if(terMesh){ terMesh.geometry.dispose(); terMesh.geometry = geo; }
+    else {
+      terTex = new T.CanvasTexture(terCanvas); terTex.colorSpace = T.SRGBColorSpace; terTex.anisotropy = 4;
+      const mat = new T.MeshStandardMaterial({map:terTex, roughness:1, metalness:1, bumpMap:bumpTex, bumpScale:0.7});
+      mat.bumpMap.channel = 1;
+      // see-through cutaway: ground between the camera and the two fighters is not drawn, so walls never hide the fight
+      mat.onBeforeCompile = sh => { sh.uniforms.uCam = cut.cam; sh.uniforms.uA = cut.a; sh.uniforms.uB = cut.b; sh.uniforms.uRad = cut.rad;
+        sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix*vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = 'varying vec3 vWP; uniform vec3 uCam, uA, uB; uniform float uRad;\nfloat cutD(vec3 t){ vec3 ab = t - uCam; float k = clamp(dot(vWP - uCam, ab)/dot(ab, ab), 0.0, 1.0); return k > 0.93 ? 1e9 : length(vWP - (uCam + ab*k))/(0.3 + 0.7*k); }\n'
+          + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if(min(cutD(uA), cutD(uB)) < uRad) discard;'); };
+      terMesh = new T.Mesh(geo, mat); terMesh.castShadow = terMesh.receiveShadow = true; scene.add(terMesh);
+    }
+    if(terTex.image!==terCanvas) terTex.image = terCanvas;
+    terTex.needsUpdate = true;
+    // PBR from the terrain grid: G = roughness, B = metalness, covering the whole world in cells
+    const cw = Math.ceil(W/T_CELL), ch = Math.ceil(H/T_CELL), d = new Uint8Array(cw*ch*4), off = Math.round(T_TOP/T_CELL);
+    for(let r=0;r<ch;r++) for(let c=0;c<cw;c++){ const gr = r - off, v = gr >= 0 && gr < T_ROWS && c < T_COLS ? terCur[gr*T_COLS + c] : 0;
+      const M = PFX.MATS[v] || [0.85, 0]; const o = ((ch - 1 - r)*cw + c)*4; d[o] = 255; d[o+1] = Math.round(M[0]*255); d[o+2] = Math.round(M[1]*255); d[o+3] = 255; }
+    if(pbrTex) pbrTex.dispose();
+    pbrTex = new T.DataTexture(d, cw, ch, T.RGBAFormat); pbrTex.magFilter = T.LinearFilter; pbrTex.needsUpdate = true;
+    terMesh.material.roughnessMap = pbrTex; terMesh.material.metalnessMap = pbrTex; terMesh.material.needsUpdate = true;
+  }
+  function makeBump(){
+    const n = 128, d = new Uint8Array(n*n*4); let s = 1234567;
+    const rnd = () => (s = (s*16807) % 2147483647)/2147483647;
+    const g = new Float32Array(n*n); for(let i=0;i<g.length;i++) g[i] = rnd();
+    for(let pass=0; pass<2; pass++){ const h = new Float32Array(g); for(let y=0;y<n;y++) for(let x=0;x<n;x++){ let a = 0; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) a += h[((y+dy+n)%n)*n + (x+dx+n)%n]; g[y*n+x] = a/9; } }
+    for(let i=0;i<n*n;i++){ const v = Math.max(0, Math.min(255, Math.round((g[i] - 0.5)*600 + 128))); d[i*4] = d[i*4+1] = d[i*4+2] = v; d[i*4+3] = 255; }
+    const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
+  }
+  function stageBG(){
+    const bk = mapIdx + ':' + W + 'x' + H; if(bgKey===bk) return; bgKey = bk;
+    const bg = getMapBG(mapIdx);
+    if(bgTex) bgTex.dispose(); bgTex = new T.CanvasTexture(bg); bgTex.colorSpace = T.SRGBColorSpace;
+    if(!bgMesh){ bgMesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:bgTex, fog:true})); scene.add(bgMesh); }
+    bgMesh.material.map = bgTex; bgMesh.material.needsUpdate = true;
+    // the painted backdrop stands behind the ground, a little bigger than the world so its edges are rarely seen
+    bgMesh.scale.set(W*1.5, H*1.5, 1); bgMesh.position.set(W/2, H/2 + H*0.12, -DEPTH/2 - 360);
+    try{ const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(bg, bg.width*0.5, 2, 2, 2, 0, 0, 1, 1);
+      const p = g.getImageData(0, 0, 1, 1).data; skyCol = new T.Color().setRGB(p[0]/255, p[1]/255, p[2]/255, T.SRGBColorSpace); }catch(e){ skyCol = new T.Color(0x202028); }
+    const S = PFX.STAGE[mapIdx] || PFX.STAGE[0];
+    hemi.color.set(S.kc).lerp(skyCol, 0.5); hemi.groundColor.set(S.amb);
+    key.color.set(S.kc);
+    terKey = '';   // new stage: re-extrude
+  }
+
+  function init(){
+    st.tried = true;
+    try{
+      T = THREE;
+      R = new T.WebGLRenderer({antialias:false, alpha:false, powerPreference:'high-performance', preserveDrawingBuffer:false});
+      R.setPixelRatio(1); R.shadowMap.enabled = FX.shadows; R.shadowMap.type = T.PCFSoftShadowMap; R.autoClear = true;
+      scene = new T.Scene();
+      camera = new T.PerspectiveCamera(52, 16/9, 3, 9000);
+      // bounced light: a soft room environment (reflections and fill on every PBR surface) plus sky/ground fill
+      const pm = new T.PMREMGenerator(R); scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture; pm.dispose();
+      if('environmentIntensity' in scene) scene.environmentIntensity = 0.35;
+      hemi = new T.HemisphereLight(0xffffff, 0x404040, 1.1); scene.add(hemi);
+      key = new T.DirectionalLight(0xffffff, 2.2); key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 1.5; key.shadow.radius = 3;
+      const sc = key.shadow.camera; sc.left = -700; sc.right = 700; sc.top = 520; sc.bottom = -520; sc.near = 10; sc.far = 3000;
+      scene.add(key); scene.add(key.target);
+      bumpTex = makeBump();
+      cut = {cam:{value:new T.Vector3()}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()}, rad:{value:80}};
+      // fighters: lit PBR (opaque) + glowing parts (additive)
+      figO = dyn(new T.MeshStandardMaterial({vertexColors:true, roughness:0.5, metalness:0.05, side:T.DoubleSide}), true);
+      figA = dyn(new T.MeshBasicMaterial({vertexColors:true, transparent:true, blending:T.AdditiveBlending, depthWrite:false, side:T.DoubleSide, toneMapped:false}), false);
+      figO.mesh.castShadow = true; figA.mesh.renderOrder = 6; scene.add(figO.mesh); scene.add(figA.mesh);
+      // the 2D effects layer on the fight line
+      fxCv = document.createElement('canvas'); fxCv.width = VW; fxCv.height = VH; fxG = fxCv.getContext('2d');
+      fxTex = new T.CanvasTexture(fxCv); fxTex.colorSpace = T.SRGBColorSpace;
+      fxMesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:fxTex, transparent:true, depthWrite:false, depthTest:false, side:T.DoubleSide, toneMapped:false, fog:false}));
+      fxMesh.renderOrder = 10; fxMesh.frustumCulled = false; scene.add(fxMesh);
+      // glow sprite
+      { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32,32,0,32,32,32);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0,0,64,64);
+        glowTex = new T.CanvasTexture(c); }
+      for(let i=0;i<8;i++){ const l = new T.PointLight(0xffffff, 0, 520, 1.4); scene.add(l); lightPool.push(l); }
+      // post: scene → motion blur → bloom → tone curve + grade (last) → screen
+      const mk = () => new T.WebGLRenderTarget(4, 4, {type:T.HalfFloatType});
+      rtScene = mk(); rtScene.depthTexture = new T.DepthTexture(4, 4); rtScene.samples = 4; rtA = mk();
+      fsCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+      mbMat = new T.ShaderMaterial({uniforms:{tCol:{value:null}, tDep:{value:null}, uInv:{value:new T.Matrix4()}, uPrev:{value:new T.Matrix4()}, uAmt:{value:0.5}}, vertexShader:VS,
+        fragmentShader:`uniform sampler2D tCol, tDep; uniform mat4 uInv, uPrev; uniform float uAmt; varying vec2 vUv;
+          void main(){ float d = texture2D(tDep, vUv).r; vec4 w = uInv*vec4(vUv*2.0-1.0, d*2.0-1.0, 1.0); w /= w.w;
+            vec4 p = uPrev*w; vec2 prev = p.xy/p.w*0.5+0.5; vec2 v = (vUv - prev)*uAmt; float l = length(v); if(l > 0.035) v *= 0.035/l;
+            vec3 c = vec3(0.0); for(int i=0;i<9;i++){ c += texture2D(tCol, vUv + v*(float(i)/8.0 - 0.5)).rgb; } gl_FragColor = vec4(c/9.0, 1.0); }`, depthTest:false, depthWrite:false});
+      finMat = new T.ShaderMaterial({uniforms:{tCol:{value:null}, lut0:{value:null}, lut1:{value:null}, uMix:{value:1}, uVig:{value:0.3}, uExp:{value:1}}, vertexShader:VS,
+        fragmentShader:`uniform sampler2D tCol, lut0, lut1; uniform float uMix, uVig, uExp; varying vec2 vUv;
+          vec3 lut(sampler2D t, vec3 c){ c = clamp(c, 0.0, 1.0); float b = c.b*31.0, b0 = floor(b), b1 = min(b0+1.0, 31.0); vec2 a = vec2(c.r*31.0+0.5, c.g*31.0+0.5);
+            return mix(texture2D(t, vec2((b0*32.0+a.x)/1024.0, a.y/32.0)).rgb, texture2D(t, vec2((b1*32.0+a.x)/1024.0, a.y/32.0)).rgb, b-b0); }
+          vec3 toS(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); }
+          void main(){ vec3 c = texture2D(tCol, vUv).rgb*uExp;
+            c = mix(c, 0.8 + 0.2*(1.0 - exp(-(c - 0.8)*4.0)), step(0.8, c));   // soft shoulder: highlights roll off, the painted midtones stay put
+            c = toS(clamp(c, 0.0, 1.0));
+            c = mix(lut(lut0, c), lut(lut1, c), uMix);
+            vec2 q = (vUv - 0.5)*vec2(1.0, 0.8); c *= 1.0 - uVig*pow(clamp(length(q)*1.35, 0.0, 1.0), 2.4);
+            gl_FragColor = vec4(c, 1.0); }`, depthTest:false, depthWrite:false});
+      fsq = new T.Mesh(new T.PlaneGeometry(2, 2), mbMat); fsq.frustumCulled = false;
+      bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), 0.55, 0.45, 0.85);
+      const lt = () => { const t = new T.DataTexture(new Uint8Array(1024*32*4), 1024, 32, T.RGBAFormat); t.magFilter = t.minFilter = T.LinearFilter; return t; };
+      lut0 = lt(); lut1 = lt(); finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1;
+      st.ok = true; return true;
+    }catch(e){ st.why = String(e && e.message || e).slice(0, 200); console.warn('[Spirit Clash] 3D view off:', st.why); st.ok = false; return false; }
+  }
+  const IDENT = {temp:0, sat:1, con:1, lift:[0,0,0], gamma:[1,1,1], gain:[1,1,1], sh:[0,0,0], hi:[0,0,0]};
+  function setLut(t, k){ t.image.data.set(PFX.makeLut(k==='off' ? IDENT : PFX.GRADES[k] || PFX.GRADES.neutral)); t.needsUpdate = true; }
+  const fsScene = () => { const s = new T.Scene(); s.add(fsq); return s; };
+  let _fs = null;
+  function pass(mat, target){ fsq.material = mat; R.setRenderTarget(target); R.render(_fs || (_fs = fsScene()), fsCam); }
+
+  // ═══ one frame ═══
+  function frame(dt, sx, sy){
+    const t0 = performance.now(), v = view(); st.on = false; if(!v) return false;
+    const f = viewFit(canvas.width, canvas.height), w = Math.max(16, Math.round(VW*f.s)), h = Math.max(16, Math.round(VH*f.s));
+    if(R.domElement.width!==w || R.domElement.height!==h){ R.setSize(w, h, false); rtScene.setSize(w, h); rtA.setSize(w, h); bloom.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+    stageBG();
+    if(terDirty) rebuildTerrainCanvas();
+    { const k = terMap + ':' + _terVer; if(k!==terKey && (performance.now() - terT > 220 || !terMesh || terKey.split(':')[0]!==String(terMap))){ terKey = k; terT = performance.now(); buildTerrain(); } }
+    // ── the 2D effects pass, on the view around the fight ──
+    if(fxCv.width!==VW || fxCv.height!==VH){ fxCv.width = VW; fxCv.height = VH; }
+    fxG.setTransform(1,0,0,1,0,0); fxG.globalAlpha = 1; fxG.globalCompositeOperation = 'source-over'; fxG.clearRect(0, 0, VW, VH);
+    fxG.setTransform(cam.z, 0, 0, cam.z, -cam.x*cam.z, -cam.y*cam.z);
+    { const prev = ctx; ctx = fxG; R3D_HIDE = true;
+      try{ drawFallChunks();
+        if(phase==='fight') drawFight(dt);
+        else { drawParts(); drawRings(); if(phase==='roundend'){ drawFlameTrails(); drawExplosions(); } drawPuppet(); }
+        drawNetMarker(); }
+      catch(e){ loopErr('3d effects', e); }
+      finally { ctx = prev; R3D_HIDE = false; } }
+    fxTex.needsUpdate = true;
+    const vw = VW/cam.z, vh = VH/cam.z; fxMesh.scale.set(vw, vh, 1); fxMesh.position.set(cam.x + vw/2, H - (cam.y + vh/2), 1);
+    // ── fighters ──
+    const M = me(), O = M===p1 ? p2 : p1;
+    figO.reset(); figA.reset();
+    buildFighter(p1, v==='fp' && M===p1); buildFighter(p2, v==='fp' && M===p2);
+    figO.done(); figA.done(); drawImgs();
+    // ── domain: its art wraps the whole view ──
+    if(activeDomain && _domLayer){
+      if(domSrc!==_domLayer){ if(domTex) domTex.dispose(); domSrc = _domLayer; domTex = new T.CanvasTexture(_domLayer); domTex.colorSpace = T.SRGBColorSpace; }
+      domTex.needsUpdate = true; scene.background = domTex; scene.fog = null; bgMesh.visible = false; if(terMesh) terMesh.visible = false;   // like 2D: the domain replaces the stage
+    } else { scene.background = skyCol; bgMesh.visible = true; if(terMesh) terMesh.visible = true;
+      if(FX.haze){ if(!scene.fog) scene.fog = new T.Fog(skyCol, 900, 3400); scene.fog.color.copy(skyCol); } else scene.fog = null; }
+    // ── camera ──
+    const a = sideOf(M||p1), b = sideOf(O||p2);
+    if(Math.abs(b.x - a.x) > 26) st.dir = b.x >= a.x ? 1 : -1;
+    st.flip = st.dir < 0;
+    const k = camPos.ok ? 1 - Math.exp(-(dt||16)/110) : 1;
+    let px, py, pz, tx, ty;
+    if(v==='fp'){ const p = M||p1; px = a.x + st.dir*6; py = H - ((p.state===S.RAGD||p.state===S.SLAM||p.state===S.DEAD ? p.rdY : p.y) + 9); pz = 0; tx = b.x; ty = H - b.y + 6; camera.fov = 78; }
+    else { px = a.x - st.dir*190; py = H - a.y + 115; pz = 250; tx = (a.x*0.45 + b.x*0.55); ty = H - (a.y*0.6 + b.y*0.4) + 20; camera.fov = 52; }
+    camPos.x += (px - camPos.x)*k; camPos.y += (py - camPos.y)*k; camPos.z += (pz - camPos.z)*k; camPos.tx += (tx - camPos.tx)*k; camPos.ty += (ty - camPos.ty)*k; camPos.ok = true;
+    camera.position.set(camPos.x + sx*0.8, camPos.y - sy*0.8, camPos.z); camera.lookAt(camPos.tx, camPos.ty, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    cut.cam.value.copy(camera.position); cut.a.value.set(a.x, H - a.y, 0); cut.b.value.set(b.x, H - b.y, 0); cut.rad.value = v==='fp' ? 40 : 85;
+    // ── lights: the stage's key light follows the action (tight shadow box), moving lights from what is flying ──
+    const SG = PFX.STAGE[mapIdx] || PFX.STAGE[0], kd = SG.key;
+    key.intensity = SG.ki*2.4*(activeDomain ? 0.6 : 1);
+    key.target.position.set(camPos.tx, camPos.ty, 0); key.position.set(camPos.tx + kd[0]*1400, camPos.ty - kd[1]*1400, kd[2]*1400);
+    hemi.intensity = activeDomain ? 0.8 : 1.1;
+    const Ls = [];
+    for(const s of (typeof olShots!=='undefined' ? olShots : [])){ if(!s || !s.col || s.x < -100 || s.kind==='regwall' || (s.delay && s.t < s.delay)) continue; Ls.push([s.x, s.y, s.col, 1, 10 + (s.r||8)*1.6]); }
+    if(typeof explosions!=='undefined') for(const e of explosions) Ls.push([e.x, e.y, '#ffa040', 2*Math.min(1, e.life||1), 60]);
+    if(typeof blackFlashes!=='undefined') for(const e of blackFlashes) Ls.push([e.x, e.y, '#ff3a3a', 1.6*(e.life||1), 50]);
+    for(const r of rings) if(r.life > 0.25) Ls.push([r.x, r.y, r.col, r.life, 10 + (r.maxR||40)*0.4]);
+    Ls.sort((p, q) => q[3] - p[3]);
+    if(!FX.lights) Ls.length = 0;
+    lightPool.forEach((l, i) => { const s = Ls[i]; if(!s){ l.intensity = 0; return; } l.position.set(s[0], H - s[1], 30); l.color.set(typeof s[2]==='string' && s[2][0]==='#' ? s[2].slice(0, 7) : '#ffffff'); l.intensity = 2600*s[3]; });
+    let gi = 0;
+    for(const s of Ls){ if(gi >= 24) break; let sp = glowPool[gi];
+      if(!sp){ sp = new T.Sprite(new T.SpriteMaterial({map:glowTex, blending:T.AdditiveBlending, depthWrite:false, transparent:true, toneMapped:false, fog:false})); sp.renderOrder = 8; scene.add(sp); glowPool.push(sp); }
+      sp.position.set(s[0], H - s[1], 0); sp.scale.setScalar(s[4]*2.2); sp.material.color.set(typeof s[2]==='string' && s[2][0]==='#' ? s[2].slice(0, 7) : '#ffffff'); sp.material.opacity = Math.min(1, 0.55*s[3]); sp.visible = true; gi++; }
+    for(;gi<glowPool.length;gi++) glowPool[gi].visible = false;
+    // ── grade (blends over 0.45s; domains have their own) ──
+    const gk = activeDomain && PFX.GRADES[activeDomain.type] ? activeDomain.type : (PFX.STAGE[mapIdx] || PFX.STAGE[0]).grade;
+    if(!FX.grade){ setLut(lut0, 'off'); setLut(lut1, 'off'); lutKey = ''; lutTo = 'off'; }
+    else if(!lutKey){ setLut(lut0, gk); setLut(lut1, gk); lutKey = lutTo = gk; lutMix = 1; }
+    else if(gk!==lutTo){ setLut(lut0, lutTo); lutKey = lutTo; setLut(lut1, gk); lutTo = gk; lutMix = 0; }
+    if(lutMix < 1) lutMix = Math.min(1, lutMix + (dt||16)/450);
+    // ── render: scene → motion blur → bloom → curve + grade → canvas ──
+    R.setRenderTarget(rtScene); R.render(scene, camera);
+    const vp = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    mbMat.uniforms.tCol.value = rtScene.texture; mbMat.uniforms.tDep.value = rtScene.depthTexture;
+    mbMat.uniforms.uAmt.value = FX.blur ? 0.5 : 0; mbMat.uniforms.uInv.value.copy(vp).invert(); mbMat.uniforms.uPrev.value.copy(prevVP || vp); prevVP = vp;
+    pass(mbMat, rtA);
+    if(FX.bloom) bloom.render(R, null, rtA, dt/1000, false);
+    finMat.uniforms.tCol.value = rtA.texture; finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1; finMat.uniforms.uMix.value = lutMix; finMat.uniforms.uVig.value = activeDomain ? 0.45 : 0.3;
+    pass(finMat, null);
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(R.domElement, Math.round(f.ox), Math.round(f.oy), w, h); ctx.restore();
+    st.on = true; st.ms += (performance.now() - t0 - st.ms)*0.05;
+    return true;
+  }
+  return {FX, frame, active, view, mapKey, setMode, get mode(){ return st.mode; }, get on(){ return st.on; }, get state(){ return st; }};
+})();
 
 try{ const st = JSON.parse(localStorage.getItem('cc_gfx')||'null');
   if(st && ['high','low','auto'].includes(st.mode)) GFX.mode = st.mode; if(st && typeof st.meter==='boolean') GFX.meter = st.meter; }catch(e){}
@@ -7841,6 +8275,7 @@ function drawDomainAmbient(){
 }
 function drawDomain(){
   if(!activeDomain) return;
+  const _dOuter = ctx;
   if(activeDomain.type === 'gamble'){ drawGambleWorld(); return; }
   const fr = activeDomain.frame || {x:0, y:0};
   // the domain's art covers the ENTIRE map, wherever the fighters are: the view-sized scene is scaled up (uniformly) to cover the world
@@ -7871,13 +8306,13 @@ function drawDomain(){
       else g.setTransform(LK, 0, 0, LK, 0, 0);
       if(part<=0 || activeDomain.type==='soul'){
         ctx = g; _scenePart = part; let depth = 0; const sv = g.save.bind(g), rs = g.restore.bind(g); g.save = () => { depth++; sv(); }; g.restore = () => { if(depth > 0){ depth--; rs(); } };
-        try{ withView(drawDomainScene); }catch(e){ loopErr('domainLayer', e); } finally { while(depth > 0) g.restore(); delete g.save; delete g.restore; ctx = mainCtx; _scenePart = -1; }
+        try{ withView(drawDomainScene); }catch(e){ loopErr('domainLayer', e); } finally { while(depth > 0) g.restore(); delete g.save; delete g.restore; ctx = _dOuter; _scenePart = -1; }
         if(part>=0) g.getImageData(0, 0, 1, 1);   // make the browser paint this part now (it would otherwise save all three for the frame that shows them)
       }
       if(split && (part===-1 || part===2)){ const t = _domLayer; _domLayer = _domBack; _domBack = t; const tc = _domLayerCtx; _domLayerCtx = _domBackCtx; _domBackCtx = tc; }
     }
     _domLayerFor = activeDomain;
-    { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !GFX.low; ctx.drawImage(_domLayer, 0, 0, VW, VH); ctx.imageSmoothingEnabled = sm; }   // smoothed on High (about 2 ms), unfiltered on Low
+    if(!R3D_HIDE){ const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !GFX.low; ctx.drawImage(_domLayer, 0, 0, VW, VH); ctx.imageSmoothingEnabled = sm; }   // smoothed on High (about 2 ms), unfiltered on Low
   } else withView(drawDomainScene);
   ctx.restore();
 }
@@ -8801,11 +9236,12 @@ addEventListener('keydown', e => {
   { const kp = document.getElementById('keysPanel'); if(kp && !kp.hidden) return; }
   const wk = document.getElementById('wiki');
   if(wk && !wk.hidden){ if(e.code==='Escape') wk.hidden = true; return; }
-  if(!keys[e.code]) keyPulse[e.code] = true;
-  keys[e.code] = true;
+  const _kc = R3D.mapKey(e.code, true);   // Dec 29: in 3D, left/right are back/forward from the camera
+  if(!keys[_kc]) keyPulse[_kc] = true;
+  keys[_kc] = true;
   if(e.code==='Space' || e.code==='Tab' || e.code.startsWith('Arrow') || /^Key|^Digit/.test(e.code)) e.preventDefault();
 }, true);
-addEventListener('keyup', e => { keys[e.code] = false; }, true);
+addEventListener('keyup', e => { keys[R3D.mapKey(e.code, false)] = false; }, true);
 addEventListener('blur', () => { for(const k in keys) if(!/^A\d_|^PUP_/.test(k)) keys[k] = false; });
 canvas.addEventListener('mousedown', e => { const k = 'Mouse'+e.button; if(!keys[k]) keyPulse[k] = true; keys[k] = true; e.preventDefault(); });
 addEventListener('mouseup', e => { keys['Mouse'+e.button] = false; });
@@ -13174,6 +13610,7 @@ class Player {
   _initRd(vx,vy,angV){ this.rdX=this.x;this.rdY=this.y;this.rdVx=vx;this.rdVy=vy;this.rdRot=0;this.rdAngV=angV; }
 
   draw(){
+    if(R3D_HIDE) return;   // Dec 29: in 3D the fighter is a model (see R3D)
     if(this.state===S.MAHISPLIT){ drawMahiSplit(this); return; }   // Mahito's split: only the heads are drawn
     if(this.tojiInvis && this.state!==S.DEAD){ if(tojiSeesSelf(this)) drawTojiGhost(this); return; }   // Toji hidden in his Fly Heads (Oct 27: his own / a shared screen gets an outline)
     const phys=[S.RAGD,S.SLAM,S.DEAD].includes(this.state);
@@ -23423,6 +23860,10 @@ addEventListener('beforeunload', () => { try{ for(const c of NET.conns) c.relay 
   const fxSync = () => { const e = PFX.state; $('fxBtn').textContent = 'EFFECTS: ' + PFX.mode.toUpperCase() + (PFX.mode==='auto' ? (GFX.low ? ' (OFF: LOW GRAPHICS)' : e.tried && (!e.ok || e.sw) ? ' (OFF: NO GPU)' : '') : PFX.mode==='on' && e.tried && !e.ok ? ' (UNSUPPORTED)' : ''); };
   $('fxBtn').onclick = () => { PFX.setMode({auto:'on', on:'off', off:'auto'}[PFX.mode]); try{ PFX.enabled(); }catch(e){} fxSync(); sfxLocal('uiok'); };
   fxSync(); window.fxSync = fxSync;
+  const VNAME = {auto:'AUTO', '3p':'3RD PERSON', fp:'1ST PERSON', '2d':'2D'};
+  const viewSync = () => { const v = R3D.mode==='auto' ? (R3D.view()==='3p' ? ' (3RD PERSON)' : ' (2D)') : ''; $('viewBtn').textContent = 'VIEW: ' + VNAME[R3D.mode] + v + (R3D.mode!=='2d' && R3D.state.tried && !R3D.state.ok ? ' (NO 3D)' : ''); };
+  $('viewBtn').onclick = () => { R3D.setMode({auto:'3p', '3p':'fp', fp:'2d', '2d':'auto'}[R3D.mode]); viewSync(); sfxLocal('uiok'); };
+  viewSync(); window.viewSync = viewSync;
   gfxSync(); window.gfxSync = gfxSync;
   $('acChip').onclick = () => accUI.open();
   $('btnAcct').onclick = () => accUI.open();
@@ -24038,6 +24479,8 @@ function loopFrame(ts){
     ctx.translate(f.ox, f.oy); ctx.scale(f.s, f.s); ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip(); }
   if(inArena()){
     updateCamera(dt);
+    let _3d = false; try{ _3d = R3D.active() && R3D.frame(dt, sx, sy); }catch(e){ loopErr('3d', e); _3d = false; }   // Dec 29: the 3D view draws the whole world
+    if(!_3d){
     ctx.fillStyle='#0b0a09'; ctx.fillRect(0,0,VW,VH);
     ctx.save();
     ctx.translate(sx,sy); ctx.scale(cam.z,cam.z); ctx.translate(-cam.x,-cam.y);
@@ -24052,6 +24495,7 @@ function loopFrame(ts){
     drawNetMarker();
     ctx.restore();
     safeDraw(() => PFX.frame(dt, sx, sy), 'postfx');   // Dec 29: PBR lighting, motion blur, colour grade (HUD drawn after, untouched)
+    }
     withView(() => {
       ctx.save(); ctx.translate(sx,sy);
       if(phase==='fight'){ safeDraw(() => drawFightScreen(dt), 'drawFightScreen'); safeDraw(drawTut, 'drawTut'); try{ if(!paused) drawMovesOverlay(dt); }catch(e){} safeDraw(() => { readableText(true); try{ drawPauseMenu(); } finally { readableText(false); } }, 'drawPauseMenu'); }
@@ -24079,7 +24523,7 @@ function loopFrame(ts){
 // FPS / ping meter (Settings → FPS METER): frame rate, frame time, graphics mode; online also ping and how you're linked
 function meterText(){
   const fps = Math.max(1, Math.min(240, Math.round(1000/_ftAvg)));
-  let t = `${fps} FPS · ${_ftAvg.toFixed(1)} ms · ${GFX.low ? 'LOW' : 'HIGH'}${GFX.mode==='auto' ? ' (AUTO)' : ''}` + (PFX.on ? ` · FX ${PFX.state.ms.toFixed(1)} ms` : '');
+  let t = `${fps} FPS · ${_ftAvg.toFixed(1)} ms · ${GFX.low ? 'LOW' : 'HIGH'}${GFX.mode==='auto' ? ' (AUTO)' : ''}` + (PFX.on ? ` · FX ${PFX.state.ms.toFixed(1)} ms` : '') + (R3D.on ? ` · 3D ${R3D.state.ms.toFixed(1)} ms` : '');
   if(NET.role==='guest') t += ` · PING ${Math.round(NET.rtt||0)} ms · ` + (NET.host && NET.host.route==='server' ? 'CLOUDFLARE SERVER' : NET.host && NET.host.relay ? 'BACKUP RELAY' : NET.host && NET.host.route==='cf' ? 'CLOUDFLARE' : NET.host && NET.host.route==='turn' ? 'RELAY' : 'DIRECT');
   else if(NET.role==='host' && NET.guest){ const g = NET.guest; t += ` · PING ${g.rtt ? Math.round(g.rtt) + ' ms' : '…'} · ` + (g.route==='server' ? 'CLOUDFLARE SERVER' : g.relay ? 'BACKUP RELAY' : g.route==='cf' ? 'CLOUDFLARE' : g.route==='turn' ? 'RELAY' : 'DIRECT'); }
   return t;
