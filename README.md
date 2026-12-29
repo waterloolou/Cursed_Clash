@@ -22,7 +22,15 @@ That's it. Everything is in that one file.
 - **🎲 Random**: pick the die on the character select screen to get a random fighter (never a banned one).
 - **🧪 Training (solo)** — just you, to test any character against a target that stands still and can't die. Includes the **Training Room**, a flat map with distance markers that only appears in training. Number keys: **1** infinite meters · **2** infinite cursed energy · **3** reset · **4** next fighter · **5** online vs classic combat · **0** hide the bar. Shows your combo damage live. No XP.
 
-## Latest: new name, Spirit Clash (Dec 3)
+## Latest: graphics revamp (Dec 29)
+Full notes and how to undo it: [`changes/dec29-fx.md`](changes/dec29-fx.md).
+- **PBR materials on every stage.** Every surface now has a material, and light reacts to it: metal and glass shine, stone, brick and leaves stay rough, and painted backgrounds get relief from their own shading. Each stage has its own sun, moon or spotlight, and projectiles, explosions, Spark Strikes and the fighters themselves light up what is around them.
+- **Motion blur** on fast fighters, projectiles and camera moves.
+- **Colour grading** for each stage, and every domain has its own grade (blood red for Malevolent Shrine, deep blue for Infinite Void…), blended in as it opens.
+- **Subdivision smoothing.** Terrain outlines are smoothed by subdivision, so steps, corners and broken ground have clean, rounded edges. Arms and legs bend in smooth curves. Hitboxes are unchanged.
+- **Settings → EFFECTS** (Auto / On / Off). Auto turns the effects on only with a graphics card and High graphics. Nothing about the fight changes, so replays and online play are unaffected.
+
+## Earlier: new name, Spirit Clash (Dec 3)
 
 The game is now **Spirit Clash**, with its own original cast, moves and stages. Nothing about how it plays has changed.
 

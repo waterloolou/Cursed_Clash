@@ -9,6 +9,7 @@ const steps = [
   ['N  features',         'features.js', []],
   ['N  Nov 27 content',   'content.js', []],
   ['Q4 menus',            'ui.js', []],
+  ['FX effects',          'fx.js', []],
   ['B8 replay',           'replay.js', [quick ? '12' : '40']],
   ['Q5 online',           'net.js', [quick ? '2' : '5']],
   ['Q5 online, 15% loss', 'net.js', [quick ? '2' : '5', '--loss=15']],

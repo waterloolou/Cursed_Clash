@@ -443,6 +443,7 @@ canvas {
         <p>When a match ends, the results screen (Nov 16) shows both fighters side by side: <b>damage dealt</b>, <b>hits landed</b>, <b>best combo</b> (hits less than 1.5s apart) and <b>Spark Strikes</b>, with the better number in gold, plus the match time and stage. It works vs the CPU, in local 2 player and online (the joiner sees the same numbers as the host). XP and achievements are listed underneath.</p>
         <h2>Graphics &amp; the FPS meter</h2>
         <p><b>Settings → GRAPHICS</b> (Nov 16) cycles <b>Auto / High / Low</b> and is remembered. <b>Low</b> draws the game at a smaller size and stretches it, switches glow off and spawns half the particles — everything that matters in a fight (attacks, warnings, the HUD) is still drawn, and it is roughly twice as fast on slow laptops. <b>Auto</b> (the default) starts on High and drops to Low by itself if the frame rate stays under about 43 for a couple of seconds, with a message on screen. <b>Settings → FPS METER</b> shows frames per second, frame time and the graphics mode in the bottom-left corner; online it also shows your <b>ping</b> and whether you are linked directly or through a relay, so you can tell a slow computer from a slow connection.</p>
+        <p><b>Settings → EFFECTS</b> (Dec 29) cycles <b>Auto / On / Off</b> and is remembered. With effects on, every stage gets <b>PBR materials</b>: metal and glass catch the light, stone and brick stay rough, and painted backgrounds get relief. Each stage has its own key light, and projectiles, explosions, Spark Strikes and the fighters light up what is around them. You also get <b>motion blur</b> on fast movement and a <b>colour grade</b> for each stage and each domain. <b>Auto</b> turns effects on only with a real graphics card and High graphics. On a computer without one, or on Low, they stay off. Effects only change how the picture looks, never the fight. On High, terrain edges are smoothed by <b>subdivision</b> (rounded corners, sloped steps) and arms and legs bend in smooth curves. Hitboxes are unchanged.</p>
         <h2>Mouse in the menus</h2>
         <p>The mode, stage and fighter screens work with the mouse as well as the keys (Nov 16): <b>point</b> at a tile to move your cursor there, <b>left click</b> to confirm, <b>right click</b> to go back. In local 2 player the mouse belongs to Player 1. On the pause screen, <b>M</b> leaves the match.</p>
         <h2>Fighter looks, hit feedback and stage lighting</h2>
@@ -1008,6 +1009,7 @@ canvas {
         <button class="hm-it" id="auSfx">SOUND FX</button>
         <button class="hm-it" id="auVoice">VOICES</button>
         <button class="hm-it" id="gfxBtn">GRAPHICS: AUTO</button>
+        <button class="hm-it" id="fxBtn">EFFECTS: AUTO</button>
         <button class="hm-it" id="fpsBtn">FPS METER</button>
         <button class="hm-it hm-small" id="auFile">PLAY MY OWN MUSIC FILE</button>
         <button class="hm-it hm-small" id="auLab">VOICE LAB</button>
@@ -1052,6 +1054,411 @@ let LITE = false;   // auto-enabled when the frame rate stays low: drops shadow 
 // it), turns glow and smoothing off and halves particles — nothing that matters for gameplay. Auto starts High and drops to Low
 // when the frame rate stays low. `meter` is the FPS / ping read-out.
 const GFX = {mode:'auto', low:false, autoLow:false, meter:false};
+// ═══════════════════════════════════════════════════════════════════
+// POST EFFECTS (Dec 29): PBR lighting · motion blur · colour grading
+// One WebGL2 pass over the finished world image, after the world is drawn and before the HUD.
+//  - PBR: every surface gets a normal, roughness and metalness. Terrain takes them from the terrain grid itself (per material,
+//    bevelled at the subdivided edges, world-anchored micro-detail); painted backgrounds take a height field baked from their own
+//    shading. Lit by the stage's key light plus up to 16 moving lights (projectiles, rings, explosions, the fighters' own colour),
+//    with GGX specular, so metal shines, glass glints and stone stays matte. Normalised so a flat surface under the key light keeps
+//    the painted colours exactly — the art isn't repainted, it's lit.
+//  - Motion blur: a quarter-size velocity buffer (fighters and projectiles, in screen space) plus the camera's own motion.
+//  - Colour grading: a 32³ LUT per stage; domains swap in their own grade, blended over 0.45s.
+// Purely visual: nothing here touches the simulation, so replays, balance and online play are unaffected.
+// Settings → EFFECTS: AUTO (on with a real GPU, off on software rendering or Low graphics) / ON / OFF.
+// ═══════════════════════════════════════════════════════════════════
+const PFX = (() => {
+  const st = {ok:false, tried:false, gl:null, cv:null, prog:null, why:'', mode:'auto', on:false, sw:false,
+    tex:{}, lutKey:'', lutTo:'', lutMix:1, gridKey:'', bgKey:'', vel:null, velG:null, prev:new WeakMap(), camPrev:null, t0:0, ms:0};
+  try{ const s = JSON.parse(localStorage.getItem('cc_fx')||'null'); if(s && ['auto','on','off'].includes(s.mode)) st.mode = s.mode; }catch(e){}
+  { let q = null; try{ q = new URLSearchParams(location.search).get('fx'); }catch(e){} if(['auto','on','off'].includes(q)) st.mode = q; }
+
+  // ── per-material PBR (roughness, metalness, bump, specular) — index = MAT_* id ──
+  const MATS = {1:[0.86,0,0.55,1], 2:[0.9,0,0.7,0.9], 3:[0.72,0,0.35,1], 4:[0.78,0,0.5,0.9], 5:[0.32,1,0.25,1.4], 6:[0.48,0,0.3,1.1],
+    7:[0.55,0.55,0.35,1.2], 8:[0.92,0,0.8,0.6], 9:[0.58,0,0.3,1.1], 10:[0.95,0,0.4,0.6], 11:[0.88,0,0.25,0.8], 12:[0.08,0,0.05,2.0],
+    13:[0.7,0,0.45,0.9], 14:[0.9,0,0.9,0.6], 15:[0.6,0,0.3,1], 16:[0.25,0,0.1,1.6], 17:[0.8,0,0.45,1], 18:[0.75,0,0.3,0.8]};
+  // ── each stage's key light (direction toward the light, y down, z out of the screen), colour, ambient, bump and grade ──
+  const STAGE = [
+    {key:[-0.35,-0.75,0.56], kc:'#a9bcff', ki:0.85, amb:'#4a5270', bump:1.0, grade:'night'},      // MIDNIGHT STATION: moonlight and neon
+    {key:[-0.55,-0.6,0.58],  kc:'#fff0d6', ki:1.0,  amb:'#6d7a88', bump:0.9, grade:'day'},        // ACADEMY GROUNDS: afternoon sun
+    {key:[-0.75,-0.35,0.56], kc:'#ffc48a', ki:0.95, amb:'#5c5a58', bump:1.1, grade:'dust'},       // RUINED CITY: low dusty sun
+    {key:[0,-0.8,0.6],       kc:'#f2f6ff', ki:0.9,  amb:'#6a6e78', bump:0.7, grade:'neutral'},    // TRAINING ROOM: overhead panels
+    {key:[0.3,-0.7,0.65],    kc:'#c7a8ff', ki:0.8,  amb:'#3e3a5a', bump:1.0, grade:'torn'},       // HARBOR RUINS: the torn sky's glow
+    {key:[0.05,-0.85,0.52],  kc:'#ffe2b0', ki:1.1,  amb:'#2e2626', bump:0.9, grade:'theater'},    // GRAND THEATER: the follow spot
+    {key:[0.8,-0.3,0.52],    kc:'#ffb47a', ki:1.0,  amb:'#5a4a6a', bump:0.8, grade:'dusk'},       // CITY ROOFTOPS: low sun from the right
+  ];
+  // ── grades: white balance, lift/gamma/gain, contrast, saturation, split toning ──
+  const GRADES = {
+    neutral:{temp:0, sat:1.05, con:1.06, lift:[0,0,0], gamma:[1,1,1], gain:[1,1,1], sh:[0,0,0], hi:[0,0,0]},
+    night:  {temp:-0.1, sat:1.06, con:1.1, lift:[0.005,0.01,0.02], gamma:[1,1,1.02], gain:[1,1,1.01], sh:[0,0.03,0.06], hi:[0.06,0.03,0]},
+    day:    {temp:0.12, sat:1.1, con:1.07, lift:[0.01,0.01,0], gamma:[1.02,1.02,1], gain:[1.03,1.02,0.98], sh:[0.02,0.04,0.06], hi:[0.06,0.04,0]},
+    dust:   {temp:0.18, sat:0.82, con:1.14, lift:[0.03,0.02,0.01], gamma:[1,0.98,0.95], gain:[1.04,1,0.94], sh:[0.04,0.03,0.02], hi:[0.08,0.04,-0.02]},
+    torn:   {temp:-0.15, sat:1.08, con:1.1, lift:[0.02,0,0.05], gamma:[1,0.98,1.04], gain:[1,0.98,1.04], sh:[0.04,0,0.1], hi:[0.06,0,0.08]},
+    theater:{temp:0.2, sat:1.05, con:1.2, lift:[0,0,0], gamma:[1.02,1,0.96], gain:[1.06,1.02,0.95], sh:[0.02,0,0.03], hi:[0.1,0.05,0]},
+    dusk:   {temp:0.1, sat:1.04, con:1.07, lift:[0.01,0.005,0.02], gamma:[1.01,1,1], gain:[1.02,1,0.98], sh:[0.02,0,0.05], hi:[0.05,0.03,0.01]},
+    // domains take over the whole picture
+    shrine: {temp:0.1, sat:0.75, con:1.3, lift:[0.02,0,0], gamma:[1.05,0.95,0.95], gain:[1.12,0.95,0.92], sh:[0.08,0,0], hi:[0.12,0.02,0]},
+    void:   {temp:-0.3, sat:1.2, con:1.15, lift:[0.01,0.01,0.05], gamma:[0.98,1,1.06], gain:[1,1,1.06], sh:[0.02,0.02,0.14], hi:[0.04,0.06,0.12]},
+    love:   {temp:0.05, sat:1.1, con:1.08, lift:[0.03,0,0.02], gamma:[1.04,0.98,1.02], gain:[1.04,0.98,1.02], sh:[0.08,0,0.05], hi:[0.1,0.04,0.08]},
+    womb:   {temp:0.1, sat:0.9, con:1.22, lift:[0.03,0,0], gamma:[1.04,0.96,0.96], gain:[1.08,0.96,0.96], sh:[0.1,0,0.02], hi:[0.08,0,0]},
+    volcano:{temp:0.35, sat:1.15, con:1.18, lift:[0.03,0.01,0], gamma:[1.05,1,0.92], gain:[1.1,1,0.88], sh:[0.1,0.02,0], hi:[0.12,0.06,0]},
+    ocean:  {temp:-0.2, sat:1.1, con:1.08, lift:[0,0.02,0.03], gamma:[0.96,1.02,1.02], gain:[0.96,1.02,1.04], sh:[0,0.06,0.08], hi:[0.02,0.08,0.08]},
+    moon:   {temp:-0.1, sat:0.8, con:1.12, lift:[0.02,0.02,0.04], gamma:[1,1,1.02], gain:[1,1,1.02], sh:[0.02,0.03,0.08], hi:[0.06,0.06,0.08]},
+    soul:   {temp:-0.05, sat:0.7, con:1.15, lift:[0.01,0.03,0.02], gamma:[0.98,1.02,0.98], gain:[0.98,1.03,0.98], sh:[0.02,0.06,0.04], hi:[0.04,0.08,0.04]},
+    gamble: {temp:0.05, sat:1.3, con:1.12, lift:[0,0,0.02], gamma:[1,1,1], gain:[1.03,1,1.03], sh:[0.04,0,0.08], hi:[0.1,0.08,0]},
+    court:  {temp:0.25, sat:0.6, con:1.1, lift:[0.04,0.03,0.01], gamma:[1.02,1,0.96], gain:[1.04,1,0.92], sh:[0.04,0.03,0.01], hi:[0.08,0.06,0.02]},
+    garden: {temp:-0.15, sat:0.75, con:1.18, lift:[0,0,0.02], gamma:[1,1,1.02], gain:[0.98,0.98,1.02], sh:[0.02,0.02,0.08], hi:[0.02,0.04,0.06]},
+  };
+
+  const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+  const FS = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D uScene, uVel, uOcc, uBgH, uLut0, uLut1; uniform highp usampler2D uGrid;
+uniform vec2 uRes, uWorld, uCamVel, uShake; uniform vec3 uView, uCam; uniform vec4 uGridInfo;
+uniform vec3 uKeyDir, uKeyCol, uAmb, uNorm; uniform float uStrength, uBump, uBlur, uLutMix, uVig, uDom, uBgOn;
+uniform int uLN; uniform vec4 uLP[16]; uniform vec3 uLC[16]; uniform vec4 uMat[20];
+out vec4 o;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+vec3 lut(sampler2D t, vec3 c){ c = clamp(c, 0.0, 1.0); float b = c.b*31.0, b0 = floor(b), b1 = min(b0+1.0, 31.0);
+  vec2 a = vec2(c.r*31.0+0.5, c.g*31.0+0.5);
+  return mix(texture(t, vec2((b0*32.0+a.x)/1024.0, a.y/32.0)).rgb, texture(t, vec2((b1*32.0+a.x)/1024.0, a.y/32.0)).rgb, b-b0); }
+float ggx(vec3 N, vec3 L, vec3 V, float r){ vec3 H = normalize(L+V); float a = r*r, a2 = a*a, nh = max(dot(N,H),0.0);
+  float d = nh*nh*(a2-1.0)+1.0; float D = a2/(3.14159*d*d); float k = (r+1.0)*(r+1.0)/8.0;
+  float nl = max(dot(N,L),0.0), nv = max(dot(N,V),0.0); float G = (nl/(nl*(1.0-k)+k))*(nv/(nv*(1.0-k)+k));
+  return D*G/max(4.0*nl*nv, 0.001); }
+float occ(vec2 g){ return texture(uOcc, g/uGridInfo.xy).r; }
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y), uv = px/uRes;
+  vec4 vm = texture(uVel, uv);
+  // ── motion blur: object velocity where the buffer has an object, else the camera's ──
+  vec2 vel = (vm.a > 0.5 ? (vm.rg - 0.5)*96.0 : uCamVel)*uBlur;
+  float vl = length(vel); if(vl > 40.0) vel *= 40.0/vl;
+  vec3 col;
+  if(vl < 0.75) col = texture(uScene, uv).rgb;
+  else { col = vec3(0.0); for(int i=0;i<9;i++){ float t = float(i)/8.0 - 0.5; col += texture(uScene, (px + vel*t)/uRes).rgb; } col /= 9.0; }
+  // world position of this pixel
+  vec2 vp = (px - uView.xy)/uView.z;
+  if(vp.x < 0.0 || vp.y < 0.0 || vp.x > 960.0 || vp.y > 520.0){ o = vec4(col, 1.0); return; }
+  vec2 wp = (vp - uShake)/uCam.z + uCam.xy;
+  // ── surface ──
+  vec3 N = vec3(0,0,1); float cav = 0.0, rough = 0.7, metal = 0.0, specMul = 0.6, isObj = vm.a > 0.5 ? 1.0 : 0.0;
+  vec2 g = vec2(wp.x, wp.y - uGridInfo.z)/uGridInfo.w;
+  uint mid = 0u;
+  if(g.x >= 0.0 && g.y >= 0.0 && g.x < uGridInfo.x && g.y < uGridInfo.y) mid = texelFetch(uGrid, ivec2(g), 0).r;
+  if(isObj < 0.5 && mid > 0u && mid < 20u){
+    vec4 M = uMat[int(mid)]; rough = M.x; metal = M.y; specMul = M.w;
+    // bevel: the subdivided edge slopes away from the solid side (smooth occupancy gradient), plus world-anchored micro detail
+    float e = 0.7; vec2 gr = vec2(occ(g+vec2(e,0.0)) - occ(g-vec2(e,0.0)), occ(g+vec2(0.0,e)) - occ(g-vec2(0.0,e)));
+    vec2 nn = -gr*2.4;
+    float s = 0.32; vec2 q = wp*s;
+    nn += M.z*uBump*0.9*vec2(vnoise(q+vec2(0.5,0.0)) - vnoise(q-vec2(0.5,0.0)), vnoise(q+vec2(0.0,0.5)) - vnoise(q-vec2(0.0,0.5)));
+    N = normalize(vec3(nn, 1.0));
+    cav = (occ(g) - 1.0)*0.25 + (vnoise(wp*0.11) - 0.5)*0.08*M.z;   // soft rim at the subdivided edge + large-scale wear
+  } else if(isObj < 0.5 && uBgOn > 0.5){
+    vec2 bt = wp/uWorld, ts = 3.0/uWorld;
+    vec4 h = texture(uBgH, bt);
+    float hx = texture(uBgH, bt+vec2(ts.x,0.0)).r - texture(uBgH, bt-vec2(ts.x,0.0)).r;
+    float hy = texture(uBgH, bt+vec2(0.0,ts.y)).r - texture(uBgH, bt-vec2(0.0,ts.y)).r;
+    N = normalize(vec3(-vec2(hx, hy)*7.0*uBump, 1.0)); rough = h.g; metal = 0.0; specMul = 0.7;
+    // cavity: crevices (mortar, window frames, seams) a little darker, raised edges a little brighter
+    float hav = 0.25*(texture(uBgH, bt+vec2(ts.x*1.5,0.0)).r + texture(uBgH, bt-vec2(ts.x*1.5,0.0)).r + texture(uBgH, bt+vec2(0.0,ts.y*1.5)).r + texture(uBgH, bt-vec2(0.0,ts.y*1.5)).r);
+    cav = clamp((h.r - hav)*2.2*uBump, -0.22, 0.14);
+  } else if(isObj > 0.5){ rough = 0.55; specMul = 0.35; }
+  // ── light ──
+  vec3 V = vec3(0,0,1), L = normalize(uKeyDir), F0 = mix(vec3(0.04), col, metal);
+  float nl = max(dot(N, L), 0.0);
+  vec3 diff = uAmb + uKeyCol*nl, spec = uKeyCol*nl*ggx(N, L, V, rough)*F0;
+  for(int i=0;i<16;i++){ if(i >= uLN) break;
+    vec3 d = vec3(uLP[i].xy - px, uLP[i].z); float dist = length(d.xy), R = uLP[i].w;
+    float att = pow(clamp(1.0 - pow(dist/R, 4.0), 0.0, 1.0), 2.0)/(1.0 + dist*dist/(R*R*0.15));
+    vec3 Lp = normalize(d); float nlp = max(dot(N, Lp), 0.0);
+    diff += uLC[i]*nlp*att; spec += uLC[i]*nlp*att*ggx(N, Lp, V, rough)*F0; }
+  float k = uStrength*(1.0 - 0.45*isObj);
+  vec3 lit = col*mix(vec3(1.0), diff*uNorm*(1.0 - metal*0.35)*(1.0 + cav), k) + spec*specMul*k;
+  // bright, saturated pixels are effects (fire, beams, sparks): they keep their own colour
+  float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b)), em = smoothstep(0.7, 0.95, mx)*smoothstep(0.25, 0.6, mx - mn);
+  lit = mix(lit, col + spec*specMul*0.5, em*0.8);
+  // ── grade + vignette ──
+  lit = clamp(lit, 0.0, 1.0);
+  vec3 gc = mix(lut(uLut0, lit), lut(uLut1, lit), uLutMix);
+  vec2 cv = (vp/vec2(960.0, 520.0) - 0.5)*vec2(1.0, 0.8);
+  gc *= 1.0 - uVig*pow(clamp(length(cv)*1.35, 0.0, 1.0), 2.4);
+  o = vec4(gc, 1.0);
+}`;
+
+  function hexRgb(c){
+    if(typeof c!=='string') return [1,1,1];
+    if(hexRgb.c[c]) return hexRgb.c[c];
+    let r = [1,1,1];
+    const m = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if(m){ let h = m[1]; if(h.length===3) h = h.split('').map(x => x+x).join(''); r = [parseInt(h.slice(0,2),16)/255, parseInt(h.slice(2,4),16)/255, parseInt(h.slice(4,6),16)/255]; }
+    else { const n = c.match(/rgba?\(([^)]+)\)/); if(n){ const v = n[1].split(',').map(parseFloat); r = [v[0]/255, v[1]/255, v[2]/255]; } }
+    if(Object.keys(hexRgb.c).length < 500) hexRgb.c[c] = r; return r;
+  }
+  hexRgb.c = {};
+
+  function init(){
+    st.tried = true;
+    try{
+      const cv = document.createElement('canvas'); cv.width = 4; cv.height = 4;
+      const gl = cv.getContext('webgl2', {alpha:false, antialias:false, depth:false, stencil:false, premultipliedAlpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance'});
+      if(!gl){ st.why = 'no WebGL2'; return false; }
+      try{ const d = gl.getExtension('WEBGL_debug_renderer_info'); const r = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        st.renderer = String(r||''); st.sw = /swiftshader|llvmpipe|software|basic render/i.test(st.renderer); }catch(e){}
+      const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if(!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+      if(!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const U = {}; for(const n of ['uScene','uVel','uOcc','uBgH','uLut0','uLut1','uGrid','uRes','uWorld','uCamVel','uShake','uView','uCam','uGridInfo','uKeyDir','uKeyCol','uAmb','uNorm','uStrength','uBump','uBlur','uLutMix','uVig','uDom','uBgOn','uLN','uLP','uLC','uMat']) U[n] = gl.getUniformLocation(pr, n);
+      const T = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+      st.tex = {scene:T(0, gl.LINEAR), vel:T(1, gl.NEAREST), occ:T(2, gl.LINEAR), bgh:T(3, gl.LINEAR), lut0:T(4, gl.LINEAR), lut1:T(5, gl.LINEAR), grid:T(6, gl.NEAREST)};
+      [['uScene',0],['uVel',1],['uOcc',2],['uBgH',3],['uLut0',4],['uLut1',5],['uGrid',6]].forEach(([n, u]) => gl.uniform1i(U[n], u));
+      // material table
+      const mt = new Float32Array(80); for(let i=0;i<20;i++){ const m = MATS[i] || [0.8,0,0.4,1]; mt.set(m, i*4); } gl.uniform4fv(U.uMat, mt);
+      // 1×1 placeholders so every sampler is valid
+      const px1 = new Uint8Array([128,128,0,0]);
+      for(const k of ['vel','occ','bgh']){ gl.activeTexture(gl.TEXTURE0 + {vel:1, occ:2, bgh:3}[k]); gl.bindTexture(gl.TEXTURE_2D, st.tex[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px1); }
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, st.tex.grid); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, 1, 1, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+      st.gl = gl; st.cv = cv; st.prog = pr; st.U = U;
+      st.vel = document.createElement('canvas'); st.velG = st.vel.getContext('2d');
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); st.ok = false; st.why = 'context lost'; });
+      st.ok = true; return true;
+    }catch(e){ st.why = String(e && e.message || e).slice(0, 200); console.warn('[Spirit Clash] effects off:', st.why); st.ok = false; return false; }
+  }
+
+  // ── colour grading LUT (32³, laid out 1024×32) ──
+  function makeLut(G){
+    const N = 32, d = new Uint8Array(N*N*N*4);
+    const wb = [1 + G.temp*0.12, 1 + G.temp*0.02, 1 - G.temp*0.12];
+    for(let b=0;b<N;b++) for(let gg=0;gg<N;gg++) for(let r=0;r<N;r++){
+      let c = [r/(N-1), gg/(N-1), b/(N-1)];
+      c = c.map((v, k) => v*wb[k]);
+      c = c.map((v, k) => { v = G.gain[k]*(v + G.lift[k]*(1 - v)); return Math.pow(Math.max(0, v), 1/G.gamma[k]); });
+      c = c.map(v => { const x = 0.5 + (v - 0.5)*G.con; return x < 0 ? 0 : x > 1 ? 1 - (x - 1)*0.0 : x; });   // contrast about mid-grey
+      const l = 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+      c = c.map(v => l + (v - l)*G.sat);
+      const ws = (1 - l)*(1 - l), wh = l*l;
+      c = c.map((v, k) => v + G.sh[k]*ws*0.6 + G.hi[k]*wh*0.6);
+      const o = ((gg*N*N) + b*N + r)*4;
+      d[o] = Math.max(0, Math.min(255, Math.round(c[0]*255))); d[o+1] = Math.max(0, Math.min(255, Math.round(c[1]*255))); d[o+2] = Math.max(0, Math.min(255, Math.round(c[2]*255))); d[o+3] = 255;
+    }
+    return d;
+  }
+  const _lutCache = {};
+  function uploadLut(unit, key){ const gl = st.gl; const d = _lutCache[key] || (_lutCache[key] = makeLut(GRADES[key] || GRADES.neutral));
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, unit===4 ? st.tex.lut0 : st.tex.lut1); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+
+  // ── background height + roughness, baked once per stage from the painted background's own shading ──
+  function bakeBg(){
+    const gl = st.gl, key = mapIdx + ':' + W + 'x' + H; if(st.bgKey===key) return; st.bgKey = key;
+    try{
+      const bg = getMapBG(mapIdx), w = Math.max(8, Math.round(W/3)), h = Math.max(8, Math.round(H/3));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', {willReadFrequently:true});
+      g.drawImage(bg, 0, 0, w, h); const im = g.getImageData(0, 0, w, h).data, out = new Uint8Array(w*h*4);
+      for(let i=0, n=w*h; i<n; i++){ const r = im[i*4]/255, gg = im[i*4+1]/255, b = im[i*4+2]/255;
+        const l = 0.2126*r + 0.7152*gg + 0.0722*b, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx - mn;
+        // smooth and bright-neutral reads as glass / wet / polished; dark and saturated as matte
+        const rough = 0.88 - 0.5*Math.max(0, Math.min(1, (l - 0.55)/0.35))*(1 - Math.min(1, sat*2));
+        out[i*4] = Math.round(l*255); out[i*4+1] = Math.round(rough*255); out[i*4+2] = 0; out[i*4+3] = 255; }
+      c.width = c.height = 1;
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, st.tex.bgh); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    }catch(e){ loopErr('fx bg', e); }
+  }
+  // ── terrain grid: material ids (exact) and occupancy (smooth, for bevels on the subdivided edges) ──
+  function gridDirty(){ _terVer++; }
+  function uploadGrid(){
+    const gl = st.gl, key = terMap + ':' + T_COLS + 'x' + T_ROWS + ':' + _terVer; if(st.gridKey===key) return; st.gridKey = key;
+    const n = T_COLS*T_ROWS, ids = new Uint8Array(n), oc = new Uint8Array(n*4);
+    for(let i=0;i<n;i++){ const v = terCur[i]||0; ids[i] = v; const s = v && v!==MAT_DOOR && v!==MAT_ROOT ? 255 : 0; oc[i*4] = s; oc[i*4+3] = 255; }
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, st.tex.grid); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, T_COLS, T_ROWS, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, ids);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, st.tex.occ); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T_COLS, T_ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, oc);
+  }
+
+  function gradeKey(){ const d = activeDomain; if(d && GRADES[d.type]) return d.type; return (STAGE[mapIdx] || STAGE[0]).grade; }
+
+  // ── which lights are on this frame (screen pixels) ──
+  function lights(toScr, z){
+    const L = [];
+    const add = (x, y, col, inten, rad, h) => { if(!(inten > 0.02)) return; const s = toScr(x, y); L.push([s[0], s[1], (h||60)*z, rad*z, hexRgb(col), inten]); };
+    for(const s of (typeof olShots!=='undefined' ? olShots : [])){ if(!s || !s.col || s.x < -100 || s.kind==='regwall' || (s.delay && s.t < s.delay)) continue; add(s.x, s.y, s.col, 1.1, 120 + (s.r||8)*4, 50); }
+    for(const r of rings) add(r.x, r.y, r.col, r.life*1.4, 60 + (r.maxR||40)*2, 40);
+    for(const p of [p1, p2]){ if(!p || p.state===S.DEAD) continue; add(p.x+PW/2, p.y+PH*0.4, p.charColor || '#ffffff', 0.55, 190, 60); }
+    if(typeof blackFlashes!=='undefined') for(const b of blackFlashes) add(b.x, b.y, '#ff3a3a', 1.6*(b.life||1), 220, 40);
+    if(typeof explosions!=='undefined') for(const e of explosions) add(e.x, e.y, '#ffa040', 2.0*Math.min(1, e.life||1), 320, 60);
+    L.sort((a, b) => b[5] - a[5]); return L.slice(0, 16);
+  }
+
+  function enabled(){
+    if(st.mode==='off') return false;
+    if(!st.tried) init();
+    if(!st.ok) return false;
+    if(st.mode==='on') return true;
+    return !st.sw && !GFX.low;   // auto
+  }
+
+  function frame(dt, sx, sy){
+    st.on = false;
+    if(!inArena() || !enabled()) return;
+    const t0 = performance.now(), gl = st.gl, U = st.U, cw = canvas.width, ch = canvas.height;
+    if(st.cv.width!==cw || st.cv.height!==ch){ st.cv.width = cw; st.cv.height = ch; }
+    const vw = Math.max(1, cw>>2), vh = Math.max(1, ch>>2); if(st.vel.width!==vw || st.vel.height!==vh){ st.vel.width = vw; st.vel.height = vh; }
+    const f = viewFit(cw, ch), z = cam.z;
+    const toScr = (x, y) => [((x - cam.x)*z + sx)*f.s + f.ox, ((y - cam.y)*z + sy)*f.s + f.oy];
+    const k60 = 16.67/Math.max(4, dt||16.67);
+    // camera motion in screen pixels per frame
+    let camV = [0, 0];
+    if(st.camPrev && st.camPrev.map===terMap){ camV = [-(cam.x - st.camPrev.x)*z*f.s*k60, -(cam.y - st.camPrev.y)*z*f.s*k60]; if(Math.abs(z - st.camPrev.z) > 0.002) camV = [0, 0]; }
+    st.camPrev = {x:cam.x, y:cam.y, z, map:terMap};
+    // velocity buffer: fighters and projectiles, dilated along their motion so the smear trails off the shape
+    const vg = st.velG; vg.setTransform(1,0,0,1,0,0); vg.clearRect(0, 0, vw, vh);
+    const put = (x, y, w, h, wvx, wvy) => {
+      const svx = wvx*z*f.s*k60 + camV[0], svy = wvy*z*f.s*k60 + camV[1];
+      if(Math.hypot(svx, svy) < 1.2 && Math.hypot(camV[0], camV[1]) < 1.2) return;
+      const a = toScr(x, y), r = Math.max(0, Math.min(255, Math.round(128 + svx/96*255))), g = Math.max(0, Math.min(255, Math.round(128 + svy/96*255)));
+      const ex = Math.abs(svx)*0.5, ey = Math.abs(svy)*0.5;
+      vg.fillStyle = `rgb(${r},${g},0)`; vg.fillRect((a[0] - ex)/4, (a[1] - ey)/4, (w*z*f.s + ex*2)/4, (h*z*f.s + ey*2)/4);
+    };
+    for(const p of [p1, p2]){ if(!p) continue; const pv = st.prev.get(p) || [p.x, p.y]; const wvx = p.x - pv[0], wvy = p.y - pv[1]; st.prev.set(p, [p.x, p.y]);
+      if(Math.hypot(wvx, wvy) < 60) put(p.x - 4, p.y - 6, PW + 8, PH + 10, wvx, wvy); }
+    if(typeof olShots!=='undefined') for(const s of olShots){ if(!s || s.x < -100 || (s.delay && s.t < s.delay)) continue; const r = (s.r||8) + 4; put(s.x - r, s.y - r, r*2, r*2, (s.vx||0)*0.6, (s.vy||0)*0.6); }
+    // uploads
+    gl.viewport(0, 0, cw, ch);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, st.tex.scene); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, st.tex.vel); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, st.vel);
+    bakeBg(); uploadGrid();
+    // grade (blends over 0.45s when it changes)
+    const gk = gradeKey();
+    if(!st.lutKey){ uploadLut(4, gk); uploadLut(5, gk); st.lutKey = st.lutTo = gk; st.lutMix = 1; }
+    else if(gk!==st.lutTo){ if(st.lutMix < 1) uploadLut(4, st.lutTo); else if(st.lutKey!==st.lutTo) uploadLut(4, st.lutTo); st.lutKey = st.lutTo; uploadLut(5, gk); st.lutTo = gk; st.lutMix = 0; }
+    if(st.lutMix < 1) st.lutMix = Math.min(1, st.lutMix + (dt||16)/450);
+    // stage light
+    const SG = STAGE[mapIdx] || STAGE[0], kc = hexRgb(SG.kc).map(v => v*SG.ki), am = hexRgb(SG.amb);
+    const kd = SG.key, kl = Math.hypot(kd[0], kd[1], kd[2]), flatNL = kd[2]/kl;
+    const _ref = 0.2126*(am[0] + kc[0]*flatNL) + 0.7152*(am[1] + kc[1]*flatNL) + 0.0722*(am[2] + kc[2]*flatNL);
+    const dom = !!activeDomain;
+    gl.uniform2f(U.uRes, cw, ch); gl.uniform2f(U.uWorld, W, H); gl.uniform2f(U.uCamVel, camV[0], camV[1]); gl.uniform2f(U.uShake, sx, sy);
+    gl.uniform3f(U.uView, f.ox, f.oy, f.s); gl.uniform3f(U.uCam, cam.x, cam.y, z); gl.uniform4f(U.uGridInfo, T_COLS, T_ROWS, T_TOP, T_CELL);
+    gl.uniform3f(U.uKeyDir, kd[0], kd[1], kd[2]); gl.uniform3f(U.uKeyCol, kc[0], kc[1], kc[2]); gl.uniform3f(U.uAmb, am[0], am[1], am[2]);
+    gl.uniform3f(U.uNorm, 1/Math.max(0.2, am[0] + kc[0]*flatNL), 1/Math.max(0.2, am[1] + kc[1]*flatNL), 1/Math.max(0.2, am[2] + kc[2]*flatNL));   // per channel: a flat surface keeps its painted colour; the light's tint shows only in relief, highlights and moving lights gl.uniform1f(U.uStrength, dom ? 0.55 : 0.85); gl.uniform1f(U.uBump, SG.bump);
+    gl.uniform1f(U.uBlur, 0.55); gl.uniform1f(U.uLutMix, st.lutMix); gl.uniform1f(U.uVig, dom ? 0.5 : 0.32); gl.uniform1f(U.uDom, dom ? 1 : 0); gl.uniform1f(U.uBgOn, dom ? 0 : 1);
+    const LS = lights(toScr, z*f.s), lp = new Float32Array(64), lc = new Float32Array(48);
+    LS.forEach((l, i) => { lp.set([l[0], l[1], l[2], Math.max(20, l[3])], i*4); lc.set([l[4][0]*l[5], l[4][1]*l[5], l[4][2]*l[5]], i*3); });
+    gl.uniform1i(U.uLN, LS.length); gl.uniform4fv(U.uLP, lp); gl.uniform3fv(U.uLC, lc);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(st.cv, 0, 0); ctx.restore();
+    st.on = true; st.ms += (performance.now() - t0 - st.ms)*0.05;
+  }
+
+  function setMode(m){ if(!['auto','on','off'].includes(m)) m = 'auto'; st.mode = m; try{ localStorage.setItem('cc_fx', JSON.stringify({mode:m})); }catch(e){} }
+  return {frame, gridDirty, setMode, get mode(){ return st.mode; }, get on(){ return st.on; }, get state(){ return st; }, enabled, GRADES, STAGE, makeLut};
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// SUBDIVISION (Dec 29): the 6px terrain grid's outline is traced and smoothed with Chaikin corner-cutting (the 2D form of
+// subdivision surfaces), so stairs read as slopes, corners round off and broken terrain gets clean curved edges. The terrain
+// is painted one cell further out (into empty neighbours) and then trimmed to the smooth outline, so convex corners are cut and
+// concave corners are filled. Collisions still use the cells. Fighters' arms and legs are drawn as subdivided curves too.
+// Off on Low graphics (the old ramps and corner triangles are used there).
+// ═══════════════════════════════════════════════════════════════════
+var SUBDIV = { iters:2 };
+function subdivOn(){ return !GFX.low; }
+function _sdSolidG(c, r){ if(c < 0 || c >= T_COLS || r < 0 || r >= T_ROWS) return 0; const v = terCur[r*T_COLS + c]; return v && v!==MAT_DOOR && v!==MAT_ROOT ? 1 : 0; }
+// boundary loops/chains of the solid cells inside [c0,c1)×[r0,r1), as point lists in world pixels (solid on the left of travel)
+function _sdTrace(c0, r0, c1, r1){
+  const _sdSolid = (c, r) => c >= c0 && c < c1 && r >= r0 && r < r1 && _sdSolidG(c, r);
+  const edges = new Map(), key = (x, y) => x*100003 + y;
+  const addE = (ax, ay, bx, by) => { const k = key(ax, ay); let l = edges.get(k); if(!l){ l = []; edges.set(k, l); } l.push([ax, ay, bx, by]); };
+  for(let r=r0; r<r1; r++) for(let c=c0; c<c1; c++){
+    if(!_sdSolid(c, r)) continue;
+    if(!_sdSolid(c, r-1)) addE(c+1, r, c, r);       // top edge, walking left
+    if(!_sdSolid(c, r+1)) addE(c, r+1, c+1, r+1);   // bottom edge, walking right
+    if(!_sdSolid(c-1, r)) addE(c, r, c, r+1);       // left edge, walking down
+    if(!_sdSolid(c+1, r)) addE(c+1, r+1, c+1, r);   // right edge, walking up
+  }
+  const out = [];
+  const take = k => { const l = edges.get(k); if(!l || !l.length) return null; const e = l.pop(); if(!l.length) edges.delete(k); return e; };
+  for(const [k0] of edges){
+    let e = take(k0); if(!e) continue;
+    const pts = [[e[0], e[1]]]; let guard = 0;
+    while(e && guard++ < 200000){ pts.push([e[2], e[3]]); e = take(key(e[2], e[3])); }
+    const closed = pts.length > 2 && pts[0][0]===pts[pts.length-1][0] && pts[0][1]===pts[pts.length-1][1];
+    if(closed) pts.pop();
+    out.push({closed, pts: pts.map(p => [p[0]*T_CELL, T_TOP + p[1]*T_CELL])});
+  }
+  return out;
+}
+function _sdChaikin(pts, closed, it){
+  for(let k=0; k<it; k++){
+    const n = pts.length; if(n < 3) return pts; const o = [];
+    if(!closed) o.push(pts[0]);
+    for(let i=0; i<(closed ? n : n-1); i++){ const a = pts[i], b = pts[(i+1)%n];
+      o.push([a[0]*0.75 + b[0]*0.25, a[1]*0.75 + b[1]*0.25], [a[0]*0.25 + b[0]*0.75, a[1]*0.25 + b[1]*0.75]); }
+    if(!closed) o.push(pts[n-1]);
+    pts = o;
+  }
+  return pts;
+}
+// closed outline → smooth curve: keep only the corners, cut each corner by up to half of its shorter edge (capped at 0.8 cell, so a
+// one-cell stair riser becomes a slope while big blocks only get rounded corners), then two Chaikin passes
+function _sdSmooth(pts){
+  const n0 = pts.length; if(n0 < 3) return pts;
+  const c = [];
+  for(let i=0;i<n0;i++){ const a = pts[(i-1+n0)%n0], p = pts[i], b = pts[(i+1)%n0];
+    if((p[0]-a[0])*(b[1]-p[1]) - (p[1]-a[1])*(b[0]-p[0]) !== 0) c.push(p); }
+  const n = c.length; if(n < 3) return pts;
+  const cap = T_CELL*0.8, o = [];
+  for(let i=0;i<n;i++){ const a = c[(i-1+n)%n], p = c[i], b = c[(i+1)%n];
+    const la = Math.hypot(p[0]-a[0], p[1]-a[1]), lb = Math.hypot(b[0]-p[0], b[1]-p[1]), d = Math.min(la*0.4, lb*0.4, cap);
+    o.push([p[0] + (a[0]-p[0])/la*d, p[1] + (a[1]-p[1])/la*d], [p[0] + (b[0]-p[0])/lb*d, p[1] + (b[1]-p[1])/lb*d]); }
+  return _sdChaikin(o, true, SUBDIV.iters);
+}
+// trim the terrain canvas to the smooth outline inside a cell window (whole map when no window is given)
+function subdivTrim(g, c0, r0, c1, r1){
+  if(c0===undefined){ c0 = 0; r0 = 0; c1 = T_COLS; r1 = T_ROWS; }
+  const pc0 = Math.max(0, c0 - 3), pr0 = Math.max(0, r0 - 3), pc1 = Math.min(T_COLS, c1 + 3), pr1 = Math.min(T_ROWS, r1 + 3);
+  const loops = _sdTrace(pc0, pr0, pc1, pr1);
+  g.save();
+  g.beginPath(); g.rect(c0*T_CELL, T_TOP + r0*T_CELL, (c1 - c0)*T_CELL, (r1 - r0)*T_CELL); g.clip();
+  g.globalCompositeOperation = 'destination-in';
+  g.beginPath();
+  for(const L of loops){ const p = L.closed ? _sdSmooth(L.pts) : _sdChaikin(L.pts, false, SUBDIV.iters); if(p.length < 2) continue;
+    g.moveTo(p[0][0], p[0][1]); for(let i=1;i<p.length;i++) g.lineTo(p[i][0], p[i][1]); g.closePath(); }
+  // doors and roots are drawn but not solid: keep them whole
+  for(let r=r0; r<r1; r++) for(let c=c0; c<c1; c++){ const v = terCur[r*T_COLS + c]; if(v && !_sdSolidG(c, r)) g.rect(c*T_CELL, T_TOP + r*T_CELL, T_CELL, T_CELL); }
+  g.fill('nonzero');
+  g.restore();
+}
+// paint each empty cell that touches solid terrain with its neighbour's colour (the trim keeps only the part inside the smooth outline)
+function subdivDilate(g, c0, r0, c1, r1){
+  for(let r=r0; r<r1; r++) for(let c=c0; c<c1; c++){
+    if(_sdSolidG(c, r) || terCur[r*T_COLS + c]) continue;
+    let v = 0;
+    for(const [dc, dr] of [[0,1],[0,-1],[-1,0],[1,0],[-1,1],[1,1],[-1,-1],[1,-1]]){ if(_sdSolidG(c+dc, r+dr)){ v = terCur[(r+dr)*T_COLS + c+dc]; break; } }
+    if(!v) continue;
+    g.fillStyle = terCol(v, _sdSolidG(c, r-1) ? 1 : 0); g.fillRect(c*T_CELL, T_TOP + r*T_CELL, T_CELL, T_CELL);
+  }
+}
+// a limb through three joints, drawn as a subdivided curve (endpoints stay put)
+function subLimb(c, x0, y0, x1, y1, x2, y2){
+  c.moveTo(x0, y0);
+  if(!subdivOn()){ c.lineTo(x1, y1); c.lineTo(x2, y2); return; }
+  const pts = _sdChaikin([[x0, y0], [x1, y1], [x2, y2]], false, 2);
+  for(let i=1;i<pts.length;i++) c.lineTo(pts[i][0], pts[i][1]);
+}
+
 try{ const st = JSON.parse(localStorage.getItem('cc_gfx')||'null');
   if(st && ['high','low','auto'].includes(st.mode)) GFX.mode = st.mode; if(st && typeof st.meter==='boolean') GFX.meter = st.meter; }catch(e){}
 { let q = null; try{ q = new URLSearchParams(location.search).get('gfx'); }catch(e){} if(['high','low','auto'].includes(q)) GFX.mode = q; }
@@ -6345,7 +6752,7 @@ function _terHash(i){ let h = i*374761393; h = (h^(h>>13))*1274126177; return ((
 // [perf] terCanvas used to be repainted from scratch (up to ~80k cells) every time ANY cell broke or came back:
 // 10–35 ms per hit on a fast PC, far more on a Chromebook. Now only the cells that changed since the last paint
 // (plus their 4 neighbours, whose edge shading depends on them) are repainted; a big change still repaints all.
-let _terDrawn = null, _terDrawnKey = '';
+let _terDrawn = null, _terDrawnKey = ''; var _terVer = 0;
 function rebuildTerrainCanvas(){
   const g = terCtx, key = terMap+':'+terCanvas.width+'x'+terCanvas.height+':'+T_COLS;
   if(_terDrawn && _terDrawnKey===key && _terDrawn.length===terCur.length){
@@ -6357,15 +6764,24 @@ function rebuildTerrainCanvas(){
           if(j < 0 || j >= terCur.length || done.has(j)) continue; done.add(j);
           const r = Math.floor(j / T_COLS), cc = j % T_COLS;
           g.clearRect(cc*T_CELL, T_TOP + r*T_CELL, T_CELL, T_CELL); _terCell(g, r, cc); } }
-      _terDrawn.set(terCur); terDirty = false; return;
+      if(subdivOn() && ch.length){   // Dec 29: re-smooth the outline around what changed
+        let c0 = T_COLS, c1 = 0, r0 = T_ROWS, r1 = 0;
+        for(const i of ch){ const c = i % T_COLS, r = (i / T_COLS) | 0; if(c < c0) c0 = c; if(c > c1) c1 = c; if(r < r0) r0 = r; if(r > r1) r1 = r; }
+        c0 = Math.max(0, c0 - 2); r0 = Math.max(0, r0 - 2); c1 = Math.min(T_COLS, c1 + 3); r1 = Math.min(T_ROWS, r1 + 3);
+        g.clearRect(c0*T_CELL, T_TOP + r0*T_CELL, (c1 - c0)*T_CELL, (r1 - r0)*T_CELL);
+        for(let r=r0;r<r1;r++) for(let c=c0;c<c1;c++) _terCell(g, r, c);
+        try{ subdivDilate(g, c0, r0, c1, r1); subdivTrim(g, c0, r0, c1, r1); }catch(e){}
+      }
+      _terDrawn.set(terCur); terDirty = false; _terVer++; return;
     }
   }
   g.clearRect(0,0,W,H);
   // Nov 16 (performance): a map emptied by a domain is just cleared (redrawing every empty cell cost ~15 ms on the frame a domain opened)
   if(terCur.indexOf ? !terCur.some(v => v) : false){ _terDrawn = new Uint8Array(terCur); _terDrawnKey = key; terDirty = false; return; }
   for(let r=0;r<T_ROWS;r++) for(let c=0;c<T_COLS;c++) _terCell(g, r, c);
-  try{ _terRamps(g); }catch(e){}
-  _terDrawn = new Uint8Array(terCur); _terDrawnKey = key;
+  if(subdivOn()){ try{ subdivDilate(g, 0, 0, T_COLS, T_ROWS); subdivTrim(g); }catch(e){ try{ _terRamps(g); }catch(e2){} } }   // Dec 29: subdivided outline
+  else { try{ _terRamps(g); }catch(e){} }
+  _terDrawn = new Uint8Array(terCur); _terDrawnKey = key; _terVer++;
   terDirty = false;
 }
 // Oct 17: empty cells tucked into a corner of solid terrain get a triangle of the neighbour's colour, so slopes, mounds and curves
@@ -13367,9 +13783,7 @@ class Player {
     ctx.strokeStyle=dim; ctx.lineWidth=LIMB_W*.85;
     if(walking){
       ctx.beginPath();
-      ctx.moveTo(hip.x - f*3, hip.y);
-      ctx.lineTo(backLeg.kx, backLeg.ky);
-      ctx.lineTo(backLeg.fx, backLeg.fy);
+      subLimb(ctx, hip.x - f*3, hip.y, backLeg.kx, backLeg.ky, backLeg.fx, backLeg.fy);
       ctx.stroke();
       // Foot/heel
       ctx.beginPath(); ctx.moveTo(backLeg.fx, backLeg.fy);
@@ -13378,7 +13792,7 @@ class Player {
       // Idle back leg — straight
       const kx=cx+f*(-4), ky=cy+hipY+11+crouchY*1.5;
       const fx=cx+f*(-4), fy=cy+footY;
-      ctx.beginPath(); ctx.moveTo(cx,cy+hipY+crouchY); ctx.lineTo(kx,ky); ctx.lineTo(fx,fy); ctx.stroke();
+      ctx.beginPath(); subLimb(ctx, cx,cy+hipY+crouchY, kx,ky, fx,fy); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx+f*5,fy); ctx.stroke();
     }
     // Back arm (counter-swings with opposite leg = front leg phase)
@@ -13416,7 +13830,7 @@ class Player {
         hx=cx+f*(-16)+armSwB*f*.65; hy=cy+neckY+20+bob - armSwB*.6;
       }
       ctx.strokeStyle=dim; ctx.lineWidth=LIMB_W*.85;
-      ctx.beginPath(); ctx.moveTo(cx,cy+neckY+bob+crouchY*0.5); ctx.lineTo(ex,ey); ctx.lineTo(hx,hy); ctx.stroke();
+      ctx.beginPath(); subLimb(ctx, cx,cy+neckY+bob+crouchY*0.5, ex,ey, hx,hy); ctx.stroke();
     }
     // Torso (shifts with bob)
     ctx.strokeStyle=main; ctx.lineWidth=LIMB_W*1.5;
@@ -13431,14 +13845,12 @@ class Player {
         const ky = cy+hipY+11+bob - kick*30;
         const fx = cx+f*(8+kick*32);
         const fy = cy+footY+bob - kick*14;
-        ctx.beginPath(); ctx.moveTo(cx,hip.y); ctx.lineTo(kx,ky); ctx.lineTo(fx,fy); ctx.stroke();
+        ctx.beginPath(); subLimb(ctx, cx,hip.y, kx,ky, fx,fy); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx+f*6,fy); ctx.stroke();
         if(kick>0.5){ ctx.fillStyle=main; ctx.beginPath(); ctx.arc(fx,fy,4,0,Math.PI*2); ctx.fill(); }
       } else if(walking){
         ctx.beginPath();
-        ctx.moveTo(hip.x + f*3, hip.y);
-        ctx.lineTo(frontLeg.kx, frontLeg.ky);
-        ctx.lineTo(frontLeg.fx, frontLeg.fy);
+        subLimb(ctx, hip.x + f*3, hip.y, frontLeg.kx, frontLeg.ky, frontLeg.fx, frontLeg.fy);
         ctx.stroke();
         // Foot
         ctx.beginPath(); ctx.moveTo(frontLeg.fx, frontLeg.fy);
@@ -13447,7 +13859,7 @@ class Player {
         // Idle front leg — straight
         const kx=cx+f*4, ky=cy+hipY+11+crouchY*1.5;
         const fx=cx+f*4, fy=cy+footY;
-        ctx.beginPath(); ctx.moveTo(hip.x,hip.y); ctx.lineTo(kx,ky); ctx.lineTo(fx,fy); ctx.stroke();
+        ctx.beginPath(); subLimb(ctx, hip.x,hip.y, kx,ky, fx,fy); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx+f*5,fy); ctx.stroke();
       }
     }
@@ -13579,7 +13991,7 @@ class Player {
       }
       ctx.strokeStyle = (isCleave||isDismantle) ? `rgba(200,200,200,${0.5+(isCleave?ca:da)*0.5})` : main;
       ctx.lineWidth=LIMB_W;
-      ctx.beginPath(); ctx.moveTo(cx,cy+neckY+bob); ctx.lineTo(ex,ey); ctx.lineTo(hx,hy); ctx.stroke();
+      ctx.beginPath(); subLimb(ctx, cx,cy+neckY+bob, ex,ey, hx,hy); ctx.stroke();
       if(cx!==0) this._hand = {x:hx, y:hy, sx:cx, sy:cy+neckY+bob};
       if(isAtk && this.type!=='yuta'){ ctx.fillStyle=main; ctx.beginPath(); ctx.arc(hx,hy,3.5,0,Math.PI*2); ctx.fill(); }
       // Nov 17 (VFX): a punch draws a short crescent smear in the fighter's colour (drawPunchSmear)
@@ -13683,9 +14095,7 @@ class Player {
       grad.addColorStop(1, '#eee');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(-sWid/2, 0);
-      ctx.lineTo(-1, -sLen);
-      ctx.lineTo(1, -sLen);
+      ctx.moveTo(-sWid/2, 0); ctx.lineTo(-1, -sLen); ctx.lineTo(1, -sLen);
       ctx.lineTo(sWid/2, 0);
       ctx.closePath(); ctx.fill();
 
@@ -23010,6 +23420,9 @@ addEventListener('beforeunload', () => { try{ for(const c of NET.conns) c.relay 
   const gfxSync = () => { $('gfxBtn').textContent = 'GRAPHICS: ' + GFX.mode.toUpperCase() + (GFX.mode==='auto' && GFX.autoLow ? ' (LOW NOW)' : ''); $('fpsBtn').textContent = 'FPS METER: ' + (GFX.meter ? 'ON' : 'OFF'); $('fpsBtn').classList.toggle('off', !GFX.meter); };
   $('gfxBtn').onclick = () => { gfxSet({auto:'high', high:'low', low:'auto'}[GFX.mode]); gfxSync(); sfxLocal('uiok'); };
   $('fpsBtn').onclick = () => { GFX.meter = !GFX.meter; gfxSave(); gfxSync(); sfxLocal('uiok'); };
+  const fxSync = () => { const e = PFX.state; $('fxBtn').textContent = 'EFFECTS: ' + PFX.mode.toUpperCase() + (PFX.mode==='auto' ? (GFX.low ? ' (OFF: LOW GRAPHICS)' : e.tried && (!e.ok || e.sw) ? ' (OFF: NO GPU)' : '') : PFX.mode==='on' && e.tried && !e.ok ? ' (UNSUPPORTED)' : ''); };
+  $('fxBtn').onclick = () => { PFX.setMode({auto:'on', on:'off', off:'auto'}[PFX.mode]); try{ PFX.enabled(); }catch(e){} fxSync(); sfxLocal('uiok'); };
+  fxSync(); window.fxSync = fxSync;
   gfxSync(); window.gfxSync = gfxSync;
   $('acChip').onclick = () => accUI.open();
   $('btnAcct').onclick = () => accUI.open();
@@ -23638,6 +24051,7 @@ function loopFrame(ts){
     safeDraw(() => drawMapFore(mapIdx), 'drawMapFore');
     drawNetMarker();
     ctx.restore();
+    safeDraw(() => PFX.frame(dt, sx, sy), 'postfx');   // Dec 29: PBR lighting, motion blur, colour grade (HUD drawn after, untouched)
     withView(() => {
       ctx.save(); ctx.translate(sx,sy);
       if(phase==='fight'){ safeDraw(() => drawFightScreen(dt), 'drawFightScreen'); safeDraw(drawTut, 'drawTut'); try{ if(!paused) drawMovesOverlay(dt); }catch(e){} safeDraw(() => { readableText(true); try{ drawPauseMenu(); } finally { readableText(false); } }, 'drawPauseMenu'); }
@@ -23665,7 +24079,7 @@ function loopFrame(ts){
 // FPS / ping meter (Settings → FPS METER): frame rate, frame time, graphics mode; online also ping and how you're linked
 function meterText(){
   const fps = Math.max(1, Math.min(240, Math.round(1000/_ftAvg)));
-  let t = `${fps} FPS · ${_ftAvg.toFixed(1)} ms · ${GFX.low ? 'LOW' : 'HIGH'}${GFX.mode==='auto' ? ' (AUTO)' : ''}`;
+  let t = `${fps} FPS · ${_ftAvg.toFixed(1)} ms · ${GFX.low ? 'LOW' : 'HIGH'}${GFX.mode==='auto' ? ' (AUTO)' : ''}` + (PFX.on ? ` · FX ${PFX.state.ms.toFixed(1)} ms` : '');
   if(NET.role==='guest') t += ` · PING ${Math.round(NET.rtt||0)} ms · ` + (NET.host && NET.host.route==='server' ? 'CLOUDFLARE SERVER' : NET.host && NET.host.relay ? 'BACKUP RELAY' : NET.host && NET.host.route==='cf' ? 'CLOUDFLARE' : NET.host && NET.host.route==='turn' ? 'RELAY' : 'DIRECT');
   else if(NET.role==='host' && NET.guest){ const g = NET.guest; t += ` · PING ${g.rtt ? Math.round(g.rtt) + ' ms' : '…'} · ` + (g.route==='server' ? 'CLOUDFLARE SERVER' : g.relay ? 'BACKUP RELAY' : g.route==='cf' ? 'CLOUDFLARE' : g.route==='turn' ? 'RELAY' : 'DIRECT'); }
   return t;
