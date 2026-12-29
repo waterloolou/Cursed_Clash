@@ -25,7 +25,7 @@ That's it. Everything is in that one file.
 ## Latest: Spirit Clash in 3D (Dec 29)
 Full notes and how to undo it: [`changes/dec29-3d.md`](changes/dec29-3d.md).
 - **Play in 3D**, from behind your fighter (**3rd person**) or through their eyes (**1st person**). The fights themselves are unchanged: same moves, hitboxes, balance and online play. Fighters still move along one line, like a 2.5D fighting game.
-- **3D fighters** are built from each fighter's own artwork every frame, so everyone keeps their look, colours and animations.
+- **3D fighters** are real rigged people with their own face, build, clothes and hair, drawn in a dark action-anime style: hard cel shadows, ink outlines, sharp hair and big graphic eyes. The designs are new and original to Spirit Clash.
 - **3D stages:** solid, bevelled ground with smooth edges, painted with the stage's art, and PBR materials (metal shines, stone stays rough). Each stage's painted scenery stands behind the action. Walls between the camera and the fight become see-through, so nothing hides the fight.
 - **Graphics:** soft shadows, bounced light, glowing projectiles that light up their surroundings, bloom, haze, motion blur and a colour grade for each stage and domain. Domains wrap the whole view in their art.
 - **Settings → VIEW** (Auto / 3rd person / 1st person / 2D). Auto picks 3rd person with a graphics card and High graphics, otherwise 2D. In 3D, your right key always walks forward toward the opponent and left walks back.

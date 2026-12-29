@@ -1038,6 +1038,9 @@ canvas {
 </div>
 <button id="leaveBtn" hidden title="Back to the main menu">✕ MENU</button>
 <script src="three3d.js"></script>
+<script src="people3d.js"></script>
+<script src="r3d_people.js"></script>
+<script src="r3d_cast.js"></script>
 <script src="portraits.js"></script>
 <script>
 'use strict';
@@ -1651,6 +1654,49 @@ const R3D = (() => {
       else slab(figO, q.pts, z, 2.2, c);
     });
   }
+  // ═══ fighters: rigged, cel-shaded people (r3d_people.js, r3d_cast.js), posed from the fight's state ═══
+  const people = new Map(), PC = 5;   // built bodies are kept for the last few fighters
+  const TRANSFORMED = ['mechult', 'naorocket', 'yukihole', 'mahisplit'];   // not a person in these states: the move's own drawing is used
+  function personFor(slot, p){
+    const id = slot + ':' + p.type + ':' + (p.baseType||''); let q = people.get(id);
+    if(!q){ q = new PEOPLE3D.Person(CAST3D.get(p)); scene.add(q.root); if(people.size >= PC) for(const [k, o] of people) if(!o.used){ scene.remove(o.root); o.dispose(); people.delete(k); break; } }
+    else people.delete(id);
+    people.set(id, q); return q; }
+  const BLADE = {yuta:1, meimei:2, higuruma:1, toji:1};
+  function posePerson(q, p, dt){
+    const s = p.state, d = dt/1000, ph = s===S.RAGD || s===S.SLAM || s===S.DEAD, x = (ph ? p.rdX : p.x) + PW/2, fy = (ph ? p.rdY : p.y) + PH, f = p.facing >= 0 ? 1 : -1;
+    const fresh = q.st!==s || (s===S.ATCK && q.ap > 0 && p.atkPhase===0); q.st = s; q.ap = p.atkPhase; if(fresh) q.n = (q.n||0) + 1;
+    const b = BLADE[p.type]||0, sp = Math.abs(p.vx||0); q.fist[0] = q.fist[1] = 0.85; let lie = 0, ground = true;
+    const once = (c, r = 1, o) => q.play(c, d, Object.assign({rate:r/PEOPLE3D.M.clips[c][1], loop:false, restart:fresh, blend:0.07}, o));
+    if(ph){ lie = 1; q.play(s===S.DEAD ? 'Lie_Idle' : 'Hit_B', d, {blend:0.1}); ground = false; }
+    else if(s===S.ATCK){ const T0 = p.atkPhase===0 ? 0.35*Math.min(1, p.atkTimer/ATK_START) : p.atkPhase===1 ? 0.35 + 0.2*Math.min(1, p.atkTimer/ATK_ACT) : 0.55 + 0.35*Math.min(1, p.atkTimer/ATK_REC);
+      const c = b===2 ? ['2H_Melee_Attack_Slice','2H_Melee_Attack_Chop'][q.n%2] : b ? ['1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Stab'][q.n%3] : p._wasFinisher ? 'Unarmed_Melee_Attack_Kick' : ['Unarmed_Melee_Attack_Punch_A','Unarmed_Melee_Attack_Punch_B'][q.n%2]; q.play(c, d, {at:T0, blend:0.05, restart:fresh}); }
+    else if(s===S.WALK || (s===S.IDLE && sp > 0.6)) q.play(sp > 2.4 ? 'Running_A' : 'Walking_A', d, {rate:Math.max(0.5, sp*60/(sp > 2.4 ? 165 : 88))*(Math.sign(p.vx||f)===f ? 1 : -1)});
+    else if(s===S.IDLE) q.play(b===2 ? '2H_Melee_Idle' : 'Unarmed_Idle', d);
+    else if(s===S.BLOCK) q.play('Blocking', d, {blend:0.06});
+    else if(s===S.STUN || s===S.FRAMED) once('Hit_A', 1, {blend:0.04});
+    else if(s===S.DASH) once(Math.sign(p.vx||f)===f ? 'Dodge_Forward' : 'Dodge_Backward', 1.4);
+    else if(s===S.DOMAIN){ once('Spellcast_Raise', 1.2); q.aim('R', [0.15, 0.35, 1], 0.85, 1.1); q.aim('L', [-0.15, 0.35, 1], 0.85, 1.1); q.fist[0] = q.fist[1] = 0.3; }
+    else if(s===S.DIVE){ once('Unarmed_Melee_Attack_Kick', 1); ground = false; }
+    else if(/punch|combo|flurry|rush|flash|blur|fist|div|chase|palm|manji/i.test(s)) once(q.n%2 ? 'Unarmed_Melee_Attack_Punch_A' : 'Unarmed_Melee_Attack_Punch_B', 2.2);
+    else if(/slice|chop|gavel|spin|cleave|flurry|fin$|crow|metal/i.test(s)) once(/spin/i.test(s) ? '2H_Melee_Attack_Spin' : b===2 || /chop/i.test(s) ? '2H_Melee_Attack_Chop' : '1H_Melee_Attack_Slice_Horizontal', 1.8);
+    else if(/throw|grab|grap/i.test(s)) once('Throw', 1.6);
+    else if(/dash|drill|jet|leap/i.test(s)) q.play('Running_B', d, {rate:1.8});
+    else if(/beam|cannon|pb$|cast|dismantle|fuga|lapse|reversal|hollow|uzu|swarm|whirl|scope|charge|break|sky|dragon|wcs|ibdk|curse/i.test(s)){ once('Spellcast_Shoot', 0.9); q.aim('R', [-0.05, 0.05, 1], 0.9); if(/hollow|beam|cannon|dragon|uzu|wcs/i.test(s)) q.aim('L', [0.05, 0.05, 1], 0.9); q.fist[1] = 0.05; q.fist[0] = 0.2; }
+    else if(s===S.AIR || !p.onGround){ q.play(p.vy < -1 ? 'Jump_Start' : 'Jump_Idle', d, {at:p.vy < -1 ? Math.min(1, 0.5 + (p.vy + 12)*0.05) : undefined}); ground = false; }
+    else once('Spellcast_Raise', 1.2);
+    // turn on the spot instead of flipping
+    const ty = f*Math.PI/2 - (ph ? 0 : 0.12*f); let dy = ty - q.yaw; if(Math.abs(dy) > 0.01) q.yaw += dy*(1 - Math.exp(-dt/45)); q.root.rotation.set(0, q.yaw, 0);
+    const feet = H - fy; q.root.position.set(x, feet, 0);
+    if(ph){ const r = s===S.DEAD ? 0 : -(p.rdRot||0); q.root.rotation.set(0, 0, 0); q.root.quaternion.setFromAxisAngle(new T.Vector3(0, 0, 1), r).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), f*Math.PI/2)); const up = new T.Vector3(0, PH/2, 0).applyQuaternion(q.root.quaternion); q.root.position.set(x - up.x, feet + PH/2 - up.y, 0); if(s===S.DEAD) q.root.position.set(x, feet, 0); }
+    q.solve(ground);
+  }
+  function showPerson(slot, p, dt, hide){   // false: draw the old way (body not loaded yet, or not a person right now)
+    if(!p || !PEOPLE3D.ok) return false; if(TRANSFORMED.includes(p.state)) return false;
+    const q = personFor(slot, p); q.used = true; const el = p.respawnT > 0 ? (p.respawnTot||RESPAWN_DELAY) - p.respawnT : 0;
+    q.root.visible = !hide && !(el >= DEATH_FADE) && !(p.tojiInvis && p.state!==S.DEAD && !tojiSeesSelf(p)) && !(p.iframes > 0 && p.state!==S.DEAD && (Math.floor(p.iframes/70) % 3===0));
+    if(q.root.visible) posePerson(q, p, dt||16); return true;
+  }
   const imgs = [];
   const _imgTex = new WeakMap();
   function texFor(img){
@@ -1709,7 +1755,7 @@ const R3D = (() => {
           + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if(min(cutD(uA), cutD(uB)) < uRad) discard;'); };
       terMesh = new T.Mesh(geo, mat); terMesh.castShadow = terMesh.receiveShadow = true; scene.add(terMesh);
     }
-    if(terTex.image!==terCanvas) terTex.image = terCanvas;
+    if(terTex._w!==terCanvas.width || terTex._h!==terCanvas.height){ terTex.dispose(); terTex._w = terCanvas.width; terTex._h = terCanvas.height; }   // stages differ in size, and a GPU texture can't be resized in place
     terTex.needsUpdate = true;
     // PBR from the terrain grid: G = roughness, B = metalness, covering the whole world in cells
     const cw = Math.ceil(W/T_CELL), ch = Math.ceil(H/T_CELL), d = new Uint8Array(cw*ch*4), off = Math.round(T_TOP/T_CELL);
@@ -1800,6 +1846,7 @@ const R3D = (() => {
       bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), 0.55, 0.45, 0.85);
       const lt = () => { const t = new T.DataTexture(new Uint8Array(1024*32*4), 1024, 32, T.RGBAFormat); t.magFilter = t.minFilter = T.LinearFilter; return t; };
       lut0 = lt(); lut1 = lt(); finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1;
+      if(typeof PEOPLE3D!=='undefined' && PEOPLE3D.M) PEOPLE3D.load();
       st.ok = true; return true;
     }catch(e){ st.why = String(e && e.message || e).slice(0, 200); console.warn('[Spirit Clash] 3D view off:', st.why); st.ok = false; return false; }
   }
@@ -1833,7 +1880,8 @@ const R3D = (() => {
     // ── fighters ──
     const M = me(), O = M===p1 ? p2 : p1;
     figO.reset(); figA.reset();
-    buildFighter(p1, v==='fp' && M===p1); buildFighter(p2, v==='fp' && M===p2);
+    for(const q of people.values()){ q.used = false; q.root.visible = false; }
+    [p1, p2, typeof puppet!=='undefined' ? puppet : null].forEach((p, i) => { const hide = v==='fp' && M===p; if(p && !showPerson(i, p, dt, hide)) buildFighter(p, hide); });
     figO.done(); figA.done(); drawImgs();
     // ── domain: its art wraps the whole view ──
     if(activeDomain && _domLayer){
@@ -1857,6 +1905,7 @@ const R3D = (() => {
     key.intensity = SG.ki*2.4*(activeDomain ? 0.6 : 1);
     key.target.position.set(camPos.tx, camPos.ty, 0); key.position.set(camPos.tx + kd[0]*1400, camPos.ty - kd[1]*1400, kd[2]*1400);
     hemi.intensity = activeDomain ? 0.8 : 1.1;
+    if(PEOPLE3D.U.lit.value){ const u = PEOPLE3D.U, w = new T.Color(1, 1, 1); u.time.value = performance.now()/1000; u.key.value = Math.max(0.01, key.intensity); u.lit.value.copy(key.color).lerp(w, 0.6).multiplyScalar(0.92); u.shade.value.copy(hemi.groundColor).lerp(new T.Color(0.58, 0.52, 0.76), 0.8); u.rim.value.copy(hemi.color).lerp(w, 0.4); }
     const Ls = [];
     for(const s of (typeof olShots!=='undefined' ? olShots : [])){ if(!s || !s.col || s.x < -100 || s.kind==='regwall' || (s.delay && s.t < s.delay)) continue; Ls.push([s.x, s.y, s.col, 1, 10 + (s.r||8)*1.6]); }
     if(typeof explosions!=='undefined') for(const e of explosions) Ls.push([e.x, e.y, '#ffa040', 2*Math.min(1, e.life||1), 60]);
