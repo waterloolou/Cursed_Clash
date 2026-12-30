@@ -124,3 +124,11 @@ The flat effects layer is gone. Every attack, hit, aura and domain in the 3D vie
 
 **Test:** `tests/cam3d.js` runs bot fights on all 7 stages: camera not inside scenery, few cuts, not pinned close.
 **How to revert:** `git revert` the "Windows app" commit.
+
+**Fixed Dec 30, found on a real laptop (RTX 2050):**
+- White 3D screen on Windows. `vec3(0,0,-sign(x))` mixes whole numbers and decimals: OpenGL accepts it, Direct3D doesn't, and the
+  whole context dies. `tests/glsl.js` now checks for it. If the 3D canvas is ever lost, the game goes back to 2D.
+- The first domain froze for 25 s while Direct3D compiled one shader holding all ten worlds. Each world has its own now, and both
+  fighters' domains are drawn once, unseen, as the match starts.
+- Measured there at 1536x794: 124-144 fps in fights (the screen's limit is 144), worst frame when a domain opens 35 ms.
+- `"Spirit Clash.exe" --bench=diag` checks every stage and saves pictures.
