@@ -10,6 +10,7 @@ A second game mode with its own engine, opened from the main menu (**3D CITY** â
 | `c3d_view.js` | renderer, sun, sky, contact shadows, glow, film colour |
 | `c3d_anim.js` | strikes and stances as key poses, solved with two-bone IK |
 | `c3d_fight.js` | the fight: states, moves (`MV`), specials (`RO`), hitboxes, CPU, sound |
+| `c3d_kits.js` | fighters with their own real rules (`KIT`): resources, special states, props |
 | `c3d_fx.js` | smoke, fire, sparks, rubble, cracks, energy, lightning |
 | `c3d_game.js` | controls, camera, rounds, frame loop |
 | `stage3d/fx_puff.js` | 64 frames of a fluid simulation, made by `tools/bake_fx.py` |
@@ -20,6 +21,20 @@ A second game mode with its own engine, opened from the main menu (**3D CITY** â
 - A strike is the fist or foot swept from its last place to its new one, tested against the other body's head, trunk and legs, with a wall check between the two.
 - Block drains the guard bar; an empty bar leaves you open. Blocking within 0.15 s of the hit parries. Dodge and roll can't be hit for their first part. Grabs beat block.
 - Specials cost 18, 24 and 30 energy; the ultimate costs 100. Energy comes from hitting, being hit and time.
+
+## Real kits (first six)
+These follow the classic wiki. Damage is about 8 times classic because health is 1000, not 100. Long timers are shorter because a round lasts about 40 s.
+| Fighter | Rules |
+|---|---|
+| Drake | No energy. Stamina (40 to 200) sets speed and jump: a miss costs 20, a landed move gives 5. Three tools; the Null Spear cancels energy on a third hit. Scope: one shot, kills, stopped by walls. |
+| Goro | Swap Clap trades places, stuns 0.75 s (once per 6 s) and turns their shots around. The Imaginary Brother walks through walls. Vibraslap: 14 s, +50% damage, free claps. |
+| Banko | 6 bouncing balls, +1 per jackpot. Gates trap for 1 s and are solid. The reels: 15% + 6% a roll, a roll every 4 s. Jackpot: full heal, can't die for 15 s, new moves, may continue at 50 / 36 / 26%. |
+| Judge Orin | Three gavel sizes. The trial is a key race; guilty means a 12 s sword that kills, and no jumping. |
+| Shutter | Four lives, the last as a curse with new moves and Frozen Frame Palace. Every third hit freezes. Missing a dash or barrage freezes him. 24 FPS is a key test. |
+| Ledger | A receipt every 2.5 s, up to 6. Truck, knives, a net that catches people and shots, and one car per receipt + 4. Wet paper won't burn. |
+
+Changed on purpose: Drake has 1200 health (classic 150%), because at 1500 he won 76% of bot fights. In bot fights against the whole roster (88 each) the six win between 45% and 56%.
+Not here yet: Maximum Output moves, Guard Field, Domain Amplification, Drake's item storage, choosing the 24 FPS motion yourself.
 
 ## Shared files that changed
 - `r3d_stage.js`: city-only shaders behind `kit.city(true)`. The classic stages take the old path.

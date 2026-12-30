@@ -27,7 +27,7 @@ Full notes and how to undo it: [`changes/dec30-city.md`](changes/dec30-city.md).
 - **Main menu → 3D CITY**: a new way to fight, separate from the classic game. You move freely in every direction, including up and down.
 - **A real city**: 16 blocks of streets, shops, towers, a park, a building site, a parking garage with ramps, a raised railway and an underground station. Every wall, stair, car and roof is solid.
 - **Combat**: punch and kick strings you can mix, heavies, launchers, air attacks, throws, block, parry, dodge and roll. A hit counts only when the fist or foot really touches.
-- **All 23 fighters**, each with 3 specials and an ultimate. Best of three against the CPU (Easy / Normal / Hard), or Practice. Not online yet.
+- **All 23 fighters**, each with 3 specials and an ultimate. Drake, Goro, Banko, Judge Orin, Shutter and Ledger play by their real rules; the rest are simplified for now. Best of three against the CPU (Easy / Normal / Hard), or Practice. Not online yet.
 
 ## Earlier: Spirit Clash in 3D (Dec 29)
 Full notes and how to undo it: [`changes/dec29-3d.md`](changes/dec29-3d.md).

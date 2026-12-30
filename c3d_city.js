@@ -10,6 +10,8 @@ const CITY3D = (() => {
   // ═══ collision ═══
   function solid(x0, x1, y0, y1, z0, z1, o){ const b = {x0, x1, y0, y1, z0, z1, ...o}; boxes.push(b); return b; }
   function index(){ grid.clear(); glist.clear(); const put = (m, b) => { for(let i=Math.floor(b.x0/GC);i<=Math.floor(b.x1/GC);i++) for(let j=Math.floor(b.z0/GC);j<=Math.floor(b.z1/GC);j++){ const k = key(i + 64, j + 64); if(!m.has(k)) m.set(k, []); m.get(k).push(b); } }; for(const b of boxes) put(grid, b); for(const r of ramps) put(glist, r); }
+  // solids that come and go in a fight (doors, dropped cars)
+  const cells = (b, fn) => { for(let i=Math.floor(b.x0/GC);i<=Math.floor(b.x1/GC);i++) for(let j=Math.floor(b.z0/GC);j<=Math.floor(b.z1/GC);j++) fn(key(i + 64, j + 64)); }, add = b => { cells(b, k => { if(!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }); return b; }, remove = b => cells(b, k => { const l = grid.get(k), i = l ? l.indexOf(b) : -1; if(i >= 0) l.splice(i, 1); });
   const none = []; let stamp = 0; const out = [];
   function near(m, x0, x1, z0, z1){ stamp++; out.length = 0; for(let i=Math.floor(x0/GC);i<=Math.floor(x1/GC);i++) for(let j=Math.floor(z0/GC);j<=Math.floor(z1/GC);j++) for(const b of m.get(key(i + 64, j + 64)) || none) if(b.st!==stamp){ b.st = stamp; out.push(b); } return out; }
   const rampY = (r, x, z) => { const u = clamp(r.ax==='x' ? (x - r.x0)/(r.x1 - r.x0) : (z - r.z0)/(r.z1 - r.z0), 0, 1); return r.y0 + (r.y1 - r.y0)*u; };
@@ -173,5 +175,5 @@ const CITY3D = (() => {
   function lights(x, y, z){ for(const o of S.g.children) if(o.small) o.visible = o.boundingSphere.center.distanceTo(C.cam.position) - o.boundingSphere.radius < o.small; const U = K.U, L = S.lamps.map(l => [(l[0]-x)**2 + (l[1]-y)**2*2 + (l[2]-z)**2 - l[3]*l[3]*0.3, l]).sort((a, b) => a[0]-b[0]); for(let i=0;i<K.NL;i++){ const l = L[i] && L[i][1]; if(l && L[i][0] < 9e6){ U.lp.value[i].set(l[0], l[1], l[2], l[3]); U.lc.value[i].set(l[4], l[5], l[6]); } else U.lc.value[i].set(0, 0, 0); } }
   // places where a body fits on open ground
   function spawns(){ const R = K.rng(9); world.spawn = []; for(let k=0;k<4000 && world.spawn.length < 60;k++){ const x = 200 + R()*(W - 400), z = 200 + R()*(W - 400), y = floorAt(x, 40, z, 20); if(y < -5 || y > 30) continue; if(!overlap(x, y + 0.1, z, 60, 80) && ray(x, y + 50, z, 1, 0, 0, 260) > 250 && ray(x, y + 50, z, -1, 0, 0, 260) > 250 && ray(x, y + 50, z, 0, 1, 0, 1500) > 1400) world.spawn.push([x, y + 0.1, z]); } }
-  return {build, move, overlap, floorAt, ray, hitN, sees, lights, unstick, world, get boxes(){ return boxes; }, get ramps(){ return ramps; }, W, bx, STREET, BLOCK, PITCH, FLOOR, G};
+  return {build, add, remove, carGeo, carMat, move, overlap, floorAt, ray, hitN, sees, lights, unstick, world, get boxes(){ return boxes; }, get ramps(){ return ramps; }, W, bx, STREET, BLOCK, PITCH, FLOOR, G};
 })();
