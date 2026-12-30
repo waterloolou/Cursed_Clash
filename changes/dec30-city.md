@@ -27,7 +27,7 @@ A second game mode with its own engine, opened from the main menu (**3D CITY** �
 - `index.html`: one menu button.
 
 ## Speed
-Measured on an RTX 2050 laptop at 1536 × 794: 138 to 144 fps in fights (the screen's limit) and about 10 s to load the first time.
+Measured on an RTX 2050 laptop at 1536 × 794: a steady 144 fps in four fights (the screen's limit), no frame over 8 ms, about 5 s to load. The first run after an update loads slower (6 to 10 s) and had a few short stalls.
 
 ## Tests
 `node tests/city.js` (or `--quick`): 216,000 random moves checked for passing through solids, every strike near and far, hits through walls, block / parry / dodge / guard break / throw, combos, every special of every fighter, keyboard and mouse, ramps, bots reaching roofs, and 23 full bot fights.
