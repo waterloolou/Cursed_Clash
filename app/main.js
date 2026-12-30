@@ -13,7 +13,7 @@ app.whenReady().then(() => {
   w.once('ready-to-show', () => { w.maximize(); w.show(); });
   w.loadFile(path.join(__dirname, 'game', bench==='city' ? 'city.html' : 'index.html'), bench ? {query:{view:'3p'}} : {}).then(async () => {
     if(!bench) return; const out = path.join(app.getPath('temp'), 'spirit-clash-speed.json'); let r;
-    try{ await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, 'arena.js'), 'utf8') + ';0'); r = await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, bench + '.js'), 'utf8')); }catch(e){ r = {error:String(e)}; }
+    try{ if(bench!=='city') await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, 'arena.js'), 'utf8') + ';0'); r = await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, bench + '.js'), 'utf8')); }catch(e){ r = {error:String(e)}; }
     fs.writeFileSync(out, JSON.stringify(r, null, 1)); app.quit(); });
 });
 app.on('window-all-closed', () => app.quit());
