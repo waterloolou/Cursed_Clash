@@ -4,6 +4,7 @@ const { app, BrowserWindow, shell } = require('electron'), path = require('path'
 app.commandLine.appendSwitch('force_high_performance_gpu');   // laptops: the NVIDIA/AMD card, not the built-in graphics
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 const bench = (process.argv.find(a => a.startsWith('--bench'))||'').replace(/^--bench=?/, m => m ? 'bench' : '').replace(/^bench(?=diag|city)/, '');
+if(bench) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');   // keep drawing when another window is in front
 app.whenReady().then(() => {
   const w = new BrowserWindow({width:1600, height:900, backgroundColor:'#000', autoHideMenuBar:true, show:false, title:'Spirit Clash', webPreferences:{backgroundThrottling:false, contextIsolation:true, nodeIntegration:false, sandbox:true}});
   w.removeMenu(); w.webContents.setUserAgent(w.webContents.getUserAgent() + ' SpiritClashApp');
