@@ -14,6 +14,7 @@ const steps = [
   ['3D view',             'view3d.js', []],
   ['3D effects',          'fx3d.js', []],
   ['3D camera',           'cam3d.js', []],
+  ['3D City',             'city.js', ['--quick']],
   ['B8 replay',           'replay.js', [quick ? '12' : '40']],
   ['Q5 online',           'net.js', [quick ? '2' : '5']],
   ['Q5 online, 15% loss', 'net.js', [quick ? '2' : '5', '--loss=15']],
