@@ -22,7 +22,7 @@ replay and online message, and fighters still move along one line. Only the pict
 - **Backdrop.** The stage's painted background is a big plane behind the ground. The sky colour feeds the haze and the
   sky/ground fill. During a domain, `_domLayer` becomes the scene background and the stage is hidden, as in 2D.
 - **Effects.**
-  - `drawFight()` (with fighters skipped via `R3D_HIDE`) draws into a view-sized layer that stands on the fight line.
+  - Replaced by real 3D effects: see the last section, "3D effects".
   - Projectiles, explosions, Spark Strikes and rings also get 3D glow sprites and up to 8 real point lights.
   - `drawDomain` keeps the context it was called with, so it works in that pass.
 - **Cameras.**
@@ -43,8 +43,6 @@ replay and online message, and fighters still move along one line. Only the pict
   errors. The rest of the suite (replays, online, performance) runs in 2D and passes.
 
 ## Known limits
-- The effects layer stands on the fight line, so in 1st person, flat 2D effects are seen nearly edge-on. Projectiles still
-  show as 3D glows and lights.
 - Todo's click-to-target uses the 2D camera, so it does not match the 3D picture.
 - In local 2-player, the camera follows player 1 and only player 1's keys are camera-relative.
 - Frame cost was measured only on software rendering here. On a real graphics card it has not been timed yet.
@@ -86,3 +84,22 @@ where you can stand, and what breaks, is exactly as before.
 - If the `stage3d/` files are missing, the old painted 3D stage is shown.
 
 Revert: `git revert` this commit.
+
+# Dec 30: 3D effects
+
+The flat effects layer is gone. Every attack, hit, aura and domain in the 3D view has real volume. It lives in `r3d_fx.js`
+(`FX3D`). The simulation, the 2D view and the painted 2D art are untouched.
+
+- **Hand-made effects:** sparks and rock chips that fly in all directions, shockwave shells, explosions with fire and smoke,
+  energy orbs, slashes, beams, Spark Strikes with black cores, auras, the guard shell, Jacob's Ladder and lava geysers.
+- **Everything else is converted.** The effect's own 2D drawing runs on a recording canvas and each shape becomes a solid or
+  glowing body. New moves get a 3D version with no extra work. A new `draw…()` in `drawFight` must be added to `REC()`.
+- **Ten domains are full worlds** (sky, reflective ground, props, their own light): crimson altar, star void, rose field, court,
+  flesh, lava, sea, moon, pale hands, neon parlour. All are original designs.
+- **Words and numbers** (damage, speech, reels, trial, clash) are placed on the finished picture.
+- Jacob's Ladder deals its damage inside `drawLoveDomain`, so the 3D view still runs that function, unseen.
+- **Cost:** under 3 ms of CPU a frame in the busiest cases measured. GPU cost has not been measured on a real card.
+- **Tests:** `tests/fx3d.js` (in `run-all.js`): all ten domains, Jacob's Ladder still lands, main effects draw, no errors.
+  `SHOTS=dir node tests/fx3d.js` also saves pictures.
+
+**How to revert:** `git revert` the "3D effects" commit. The flat layer in `R3D.frame` comes back with it.

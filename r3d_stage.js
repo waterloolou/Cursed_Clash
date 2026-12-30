@@ -50,7 +50,7 @@ const STAGE3D = (() => {
           float rp = pud*.012; tn.x += rp*sin(vSW.x*.09 + uT*1.3)*cos(vSW.z*.11 + uT); vec3 wn = normalize(tx*tn.x + ty*tn.y + gn*max(tn.z, .2) + pane); normal = normalize((viewMatrix*vec4(wn, 0.)).xyz)*(gl_FrontFacing ? 1. : -1.); }`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1., .72, .42)*litW*.9;')
         .replace('#include <lights_fragment_begin>', LAMPS)
-        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= sAO; reflectedLight.indirectSpecular *= mix(1., sAO, .7); reflectedLight.directDiffuse *= mix(1., sAO, .45);'); };
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= sAO; reflectedLight.indirectSpecular *= mix(1., sAO, .7); reflectedLight.directDiffuse *= mix(1., sAO, .45); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.7));'); };
     m.customProgramCacheKey = () => 'surf' + cut; return m;
   }
 
@@ -277,6 +277,6 @@ const STAGE3D = (() => {
     return Object.assign({envMap:cur.env[(def.zones.find(z => ty > z.y)||def.zones[0]).env]||cur.env[0], fog:def.fog}, def.zones.find(z => ty > z.y)||def.zones[0]); }
   // the lowest ceiling above and floor below a point, from the parts of the stage that never break (so the camera stays in the room)
   function room(x, y){ const S = cur.S, H = C.H(); let up = 1e9, dn = C.H() - GND; if(!S || F[cur.map].cls(1, -1, 0)!==undefined && cur.map!==0) return [up, dn]; const c = Math.max(0, Math.min(T_COLS-1, Math.floor(x/T_CELL))), r0 = Math.floor((H - y - T_TOP)/T_CELL); for(const y2 of [792, 546, 300]) if(y2 > y){ up = Math.min(up, y2); } for(const y2 of [822, 576, 330]) if(y2 <= y + 20) dn = Math.max(dn, y2); return [up, dn]; }
-  function show(v){ if(cur.S) cur.S.g.visible = v; if(cur.skyMesh) cur.skyMesh.visible = v; }
+  function show(v){ if(cur.S) for(const o of cur.S.g.children) if(!cur.meshes.includes(o)) o.visible = v; if(cur.skyMesh) cur.skyMesh.visible = v; }
   return {init(c){ T = THREE; C = c; }, frame, room, show, F, cur, U};
 })();

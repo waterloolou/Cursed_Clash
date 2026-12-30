@@ -444,7 +444,7 @@ canvas {
         <h2>Graphics &amp; the FPS meter</h2>
         <p><b>Settings → GRAPHICS</b> (Nov 16) cycles <b>Auto / High / Low</b> and is remembered. <b>Low</b> draws the game at a smaller size and stretches it, switches glow off and spawns half the particles — everything that matters in a fight (attacks, warnings, the HUD) is still drawn, and it is roughly twice as fast on slow laptops. <b>Auto</b> (the default) starts on High and drops to Low by itself if the frame rate stays under about 43 for a couple of seconds, with a message on screen. <b>Settings → FPS METER</b> shows frames per second, frame time and the graphics mode in the bottom-left corner; online it also shows your <b>ping</b> and whether you are linked directly or through a relay, so you can tell a slow computer from a slow connection.</p>
         <p><b>Settings → EFFECTS</b> (Dec 29) cycles <b>Auto / On / Off</b> and is remembered. With effects on, every stage gets <b>PBR materials</b>: metal and glass catch the light, stone and brick stay rough, and painted backgrounds get relief. Each stage has its own key light, and projectiles, explosions, Spark Strikes and the fighters light up what is around them. You also get <b>motion blur</b> on fast movement and a <b>colour grade</b> for each stage and each domain. <b>Auto</b> turns effects on only with a real graphics card and High graphics. On a computer without one, or on Low, they stay off. Effects only change how the picture looks, never the fight. On High, terrain edges are smoothed by <b>subdivision</b> (rounded corners, sloped steps) and arms and legs bend in smooth curves. Hitboxes are unchanged.</p>
-        <p><b>Settings → VIEW</b> (Dec 29) cycles <b>Auto / 3rd person / 1st person / 2D</b> and is remembered. In 3D you watch the same fight from behind your fighter or through their eyes. Moves, hitboxes and online play are exactly the same, and fighters still move along one line. Your <b>right</b> key always walks <b>forward</b> (toward where the camera looks) and <b>left</b> walks back. Walls between the camera and the fight turn see-through. Auto uses 3rd person with a graphics card and High graphics, otherwise 2D.</p>
+        <p><b>Settings → VIEW</b> (Dec 29) cycles <b>Auto / 3rd person / 1st person / 2D</b> and is remembered. In 3D you watch the same fight from behind your fighter or through their eyes. Attacks and domains are real 3D there too. Moves, hitboxes and online play are exactly the same, and fighters still move along one line. Your <b>right</b> key always walks <b>forward</b> (toward where the camera looks) and <b>left</b> walks back. Walls between the camera and the fight turn see-through. Auto uses 3rd person with a graphics card and High graphics, otherwise 2D.</p>
         <h2>Mouse in the menus</h2>
         <p>The mode, stage and fighter screens work with the mouse as well as the keys (Nov 16): <b>point</b> at a tile to move your cursor there, <b>left click</b> to confirm, <b>right click</b> to go back. In local 2 player the mouse belongs to Player 1. On the pause screen, <b>M</b> leaves the match.</p>
         <h2>Fighter looks, hit feedback and stage lighting</h2>
@@ -1042,6 +1042,7 @@ canvas {
 <script src="r3d_people.js"></script>
 <script src="r3d_cast.js"></script>
 <script src="r3d_stage.js"></script>
+<script src="r3d_fx.js"></script>
 <script src="portraits.js"></script>
 <script>
 'use strict';
@@ -1491,8 +1492,7 @@ const R3D = (() => {
   const FX = {shadows:true, lights:true, bloom:true, blur:true, haze:true, grade:true};   // one switch per technique (R3D.FX)   // how deep the ground is, front to back (world px)
   let T, R, scene, camera, rtScene, rtA, fsq, fsCam, mbMat, finMat, bloom, key, hemi, glowTex;
   let terMesh = null, terKey = '', terT = 0, terTex = null, pbrTex = null, bumpTex = null, bgMesh = null, bgKey = '', bgTex = null, skyCol = null;
-  let fxCv, fxG, fxTex, fxMesh, domTex = null, domSrc = null;
-  let figO, figA, imgPool = [], glowPool = [], lightPool = [];
+  let glowPool = [], lightPool = [];
   let roomEnv = null, prevVP = null, lutKey = '', lutTo = '', lutMix = 1, lut0, lut1;
   const camPos = {x:0, y:0, z:0, tx:0, ty:0, ok:false};
   let cut = null;
@@ -1529,132 +1529,7 @@ const R3D = (() => {
     if(Object.keys(_cc).length < 2000) _cc[s] = r; return r;
   }
 
-  // ═══ 2D drawing → 3D primitives ═══
-  // A recording canvas: the fighter's own draw() runs on it, and every path it strokes or fills is kept (in world coordinates)
-  function makeRec(){
-    const cv = document.createElement('canvas'); cv.width = cv.height = 2;
-    const g = cv.getContext('2d'); const Rc = {g, prims:[], path:[], cur:null};
-    const M = () => g.getTransform();
-    const P = (m, x, y) => [m.a*x + m.c*y + m.e, m.b*x + m.d*y + m.f];
-    const sc = m => Math.sqrt(Math.abs(m.a*m.d - m.b*m.c)) || 1;
-    const last = () => Rc.cur && Rc.cur.p.length ? Rc.cur.p[Rc.cur.p.length-1] : null;
-    g.beginPath = () => { Rc.path = []; Rc.cur = null; };
-    g.moveTo = (x, y) => { Rc.cur = {p:[P(M(), x, y)], closed:false}; Rc.path.push(Rc.cur); };
-    g.lineTo = (x, y) => { if(!Rc.cur) return g.moveTo(x, y); Rc.cur.p.push(P(M(), x, y)); };
-    g.closePath = () => { if(Rc.cur){ Rc.cur.closed = true; Rc.cur = {p:[Rc.cur.p[0]], closed:false}; Rc.path.push(Rc.cur); } };
-    const curve = (fn, n) => { const m = M(), inv = m.inverse(), l = last(); let a = l ? [inv.a*l[0] + inv.c*l[1] + inv.e, inv.b*l[0] + inv.d*l[1] + inv.f] : null;
-      for(let i=1;i<=n;i++){ const q = fn(i/n, a); if(!Rc.cur) g.moveTo(q[0], q[1]); else Rc.cur.p.push(P(m, q[0], q[1])); } };
-    g.quadraticCurveTo = (cx, cy, x, y) => curve((t, a) => { a = a || [cx, cy]; const u = 1-t; return [u*u*a[0] + 2*u*t*cx + t*t*x, u*u*a[1] + 2*u*t*cy + t*t*y]; }, 5);
-    g.bezierCurveTo = (c1x, c1y, c2x, c2y, x, y) => curve((t, a) => { a = a || [c1x, c1y]; const u = 1-t;
-      return [u*u*u*a[0] + 3*u*u*t*c1x + 3*u*t*t*c2x + t*t*t*x, u*u*u*a[1] + 3*u*u*t*c1y + 3*u*t*t*c2y + t*t*t*y]; }, 7);
-    const arcPts = (x, y, rx, ry, rot, a0, a1, ccw) => {
-      const m = M(); let sw = a1 - a0; if(ccw && sw > 0) sw -= Math.PI*2; if(!ccw && sw < 0) sw += Math.PI*2;
-      const full = Math.abs(sw) >= Math.PI*2 - 0.01; if(full) sw = ccw ? -Math.PI*2 : Math.PI*2;
-      const n = Math.max(6, Math.min(28, Math.ceil(Math.abs(sw)*Math.max(rx, ry)*sc(m)/6)));
-      const fresh = !Rc.cur || Rc.cur.p.length===0 || (Rc.cur.p.length===1 && !Rc.cur.circle);
-      if(!Rc.cur){ Rc.cur = {p:[], closed:false}; Rc.path.push(Rc.cur); }
-      if(fresh && full && Rc.cur.p.length <= 1){ Rc.cur.p = []; Rc.cur.circle = {c:P(m, x, y), r:(rx + ry)/2*sc(m)}; }
-      const cr = Math.cos(rot), sr = Math.sin(rot);
-      for(let i=0;i<=n;i++){ const a = a0 + sw*i/n, ex = Math.cos(a)*rx, ey = Math.sin(a)*ry; Rc.cur.p.push(P(m, x + ex*cr - ey*sr, y + ex*sr + ey*cr)); }
-    };
-    g.arc = (x, y, r, a0, a1, ccw) => arcPts(x, y, Math.abs(r), Math.abs(r), 0, a0, a1, ccw);
-    g.ellipse = (x, y, rx, ry, rot, a0, a1, ccw) => arcPts(x, y, Math.abs(rx), Math.abs(ry), rot||0, a0, a1, ccw);
-    g.rect = (x, y, w, h) => { const m = M(); Rc.cur = {p:[P(m,x,y), P(m,x+w,y), P(m,x+w,y+h), P(m,x,y+h)], closed:true}; Rc.path.push(Rc.cur); Rc.cur = null; };
-    g.roundRect = (x, y, w, h) => g.rect(x, y, w, h);
-    const style = (s, fill) => { const c = col(s, null); return c ? [c[0], c[1], c[2], c[3]*g.globalAlpha] : null; };
-    const add = g.globalCompositeOperation;
-    g.stroke = a => { if(a) return; const c = style(g.strokeStyle); const m = M(); if(!c) return;
-      const w = g.lineWidth*sc(m), lighter = g.globalCompositeOperation==='lighter';
-      for(const s of Rc.path){ if(s.p.length < 2) continue; const pts = s.closed ? s.p.concat([s.p[0]]) : s.p; Rc.prims.push({k:'tube', pts, r:Math.max(0.6, w/2), c, add:lighter}); } };
-    g.fill = a => { if(a && typeof a!=='string') return; const c = style(g.fillStyle); if(!c) return; const lighter = g.globalCompositeOperation==='lighter';
-      for(const s of Rc.path){ if(s.circle){ Rc.prims.push({k:'ball', c:s.circle.c, r:s.circle.r, col:c, add:lighter}); continue; }
-        if(s.p.length >= 3) Rc.prims.push({k:'poly', pts:s.p, c, add:lighter}); } };
-    g.fillRect = (x, y, w, h) => { const c = style(g.fillStyle); if(!c) return; const m = M(); Rc.prims.push({k:'poly', pts:[P(m,x,y), P(m,x+w,y), P(m,x+w,y+h), P(m,x,y+h)], c, add:g.globalCompositeOperation==='lighter'}); };
-    g.strokeRect = (x, y, w, h) => { g.beginPath(); g.rect(x, y, w, h); g.stroke(); };
-    g.drawImage = (img, ...a) => { if(!img || !img.width) return; const m = M();
-      let sx = 0, sy = 0, sw = img.width, sh = img.height, dx, dy, dw, dh;
-      if(a.length===2){ [dx, dy] = a; dw = sw; dh = sh; } else if(a.length===4){ [dx, dy, dw, dh] = a; } else if(a.length===8){ [sx, sy, sw, sh, dx, dy, dw, dh] = a; } else return;
-      Rc.prims.push({k:'img', img, q:[P(m,dx,dy), P(m,dx+dw,dy), P(m,dx+dw,dy+dh), P(m,dx,dy+dh)], uv:[sx/img.width, sy/img.height, (sx+sw)/img.width, (sy+sh)/img.height], a:g.globalAlpha, add:g.globalCompositeOperation==='lighter'}); };
-    for(const k of ['fillText','strokeText','clearRect','clip','putImageData']) g[k] = () => {};
-    return Rc;
-  }
-  let rec = null;
-
-  // growable vertex buffers for one dynamic mesh
-  function dyn(material, normals){
-    const geo = new T.BufferGeometry(); const mesh = new T.Mesh(geo, material); mesh.frustumCulled = false;
-    const B = {mesh, geo, cap:0, n:0, pos:null, nor:null, col:null, normals};
-    B.reset = () => { B.n = 0; };
-    B.grow = need => { if(B.n + need <= B.cap) return; let c = Math.max(4096, B.cap*2); while(c < B.n + need) c *= 2;
-      const np = new Float32Array(c*3), nc = new Float32Array(c*3), nn = normals ? new Float32Array(c*3) : null;
-      if(B.pos){ np.set(B.pos.subarray(0, B.n*3)); nc.set(B.col.subarray(0, B.n*3)); if(nn) nn.set(B.nor.subarray(0, B.n*3)); }
-      B.pos = np; B.col = nc; B.nor = nn; B.cap = c;
-      geo.setAttribute('position', new T.BufferAttribute(np, 3)); geo.setAttribute('color', new T.BufferAttribute(nc, 3)); if(nn) geo.setAttribute('normal', new T.BufferAttribute(nn, 3)); };
-    B.v = (x, y, z, nx, ny, nz, r, g, b) => { const i = B.n*3; B.pos[i] = x; B.pos[i+1] = y; B.pos[i+2] = z; B.col[i] = r; B.col[i+1] = g; B.col[i+2] = b;
-      if(B.nor){ B.nor[i] = nx; B.nor[i+1] = ny; B.nor[i+2] = nz; } B.n++; };
-    B.done = () => { geo.setDrawRange(0, B.n); for(const k of ['position','color','normal']){ const at = geo.getAttribute(k); if(at){ at.needsUpdate = true; at.clearUpdateRanges && at.clearUpdateRanges(); } }
-      geo.boundingSphere = null; };
-    return B;
-  }
-  // ── primitive builders (input in world px, y down; output in 3D, y up) ──
-  const SEG = 6, cosT = [], sinT = []; for(let i=0;i<=SEG;i++){ cosT.push(Math.cos(i/SEG*Math.PI*2)); sinT.push(Math.sin(i/SEG*Math.PI*2)); }
-  function tube(B, pts, r, z, c){
-    B.grow((pts.length - 1)*SEG*6 + pts.length*96);
-    for(let s=0;s<pts.length-1;s++){
-      const ax = pts[s][0], ay = H - pts[s][1], bx = pts[s+1][0], by = H - pts[s+1][1];
-      let dx = bx - ax, dy = by - ay; const l = Math.hypot(dx, dy); if(l < 0.01) continue; dx /= l; dy /= l;
-      const ux = -dy, uy = dx;   // in-plane perpendicular; the other axis is z
-      for(let k=0;k<SEG;k++){
-        const n0 = [ux*cosT[k], uy*cosT[k], sinT[k]], n1 = [ux*cosT[k+1], uy*cosT[k+1], sinT[k+1]];
-        const a0 = [ax + n0[0]*r, ay + n0[1]*r, z + n0[2]*r], a1 = [ax + n1[0]*r, ay + n1[1]*r, z + n1[2]*r];
-        const b0 = [bx + n0[0]*r, by + n0[1]*r, z + n0[2]*r], b1 = [bx + n1[0]*r, by + n1[1]*r, z + n1[2]*r];
-        for(const [p, n] of [[a0,n0],[b0,n0],[b1,n1],[a0,n0],[b1,n1],[a1,n1]]) B.v(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2]);
-      }
-    }
-    if(B.normals) for(const p of pts) ball(B, p[0], p[1], r, z, c, 4);
-  }
-  function ball(B, x, y, r, z, c, q){
-    const la = q || (r > 6 ? 6 : 4), lo = la*2; B.grow(la*lo*6); const Y = H - y;
-    const pt = (i, j) => { const t = i/la*Math.PI, p = j/lo*Math.PI*2; return [Math.sin(t)*Math.cos(p), Math.cos(t), Math.sin(t)*Math.sin(p)]; };
-    for(let i=0;i<la;i++) for(let j=0;j<lo;j++){
-      const a = pt(i,j), b = pt(i+1,j), d = pt(i+1,j+1), e = pt(i,j+1);
-      for(const n of [a,b,d,a,d,e]) B.v(x + n[0]*r, Y + n[1]*r, z + n[2]*r, n[0], n[1], n[2], c[0], c[1], c[2]);
-    }
-  }
-  function slab(B, pts, z, h, c){
-    if(pts.length < 3) return;
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for(const p of pts){ x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-    if(x1 - x0 > 420 || y1 - y0 > 420 || x1 - x0 < 0.3 || y1 - y0 < 0.3) return;   // screen-size washes and slivers are not part of a body
-    const v2 = pts.map(p => new T.Vector2(p[0], H - p[1]));
-    let tri; try{ tri = T.ShapeUtils.triangulateShape(v2, []); }catch(e){ return; }
-    B.grow(tri.length*6 + pts.length*6);
-    for(const t of tri) for(const s of [1, -1]) for(const i of (s > 0 ? t : [t[0], t[2], t[1]])) B.v(v2[i].x, v2[i].y, z + h*s, 0, 0, s, c[0], c[1], c[2]);
-    if(B.normals) for(let i=0;i<v2.length;i++){ const a = v2[i], b = v2[(i+1)%v2.length]; let nx = b.y - a.y, ny = a.x - b.x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-      for(const [p, s] of [[a,1],[b,1],[b,-1],[a,1],[b,-1],[a,-1]]) B.v(p.x, p.y, z + h*s, nx, ny, 0, c[0], c[1], c[2]); }
-  }
   function sideOf(p){ return {x:(p.state===S.RAGD||p.state===S.SLAM||p.state===S.DEAD ? p.rdX : p.x) + PW/2, y:(p.state===S.RAGD||p.state===S.SLAM||p.state===S.DEAD ? p.rdY : p.y) + PH/2}; }
-  // record one fighter's drawing and turn it into geometry
-  function buildFighter(p, hide){
-    if(!p) return;
-    if(!rec) rec = makeRec();
-    rec.prims = []; rec.path = []; rec.cur = null;
-    const g = rec.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.lineWidth = 1;
-    const prev = ctx; ctx = g; const hid = R3D_HIDE; R3D_HIDE = false;
-    try{ p.draw(); }catch(e){ loopErr('3d fighter', e); } finally { ctx = prev; R3D_HIDE = hid; }
-    if(hide) return;
-    const N = rec.prims.length, step = Math.min(0.55, 26/Math.max(1, N));
-    rec.prims.forEach((q, i) => {
-      const z = (i - N/2)*step;
-      if(q.k==='img'){ imgs.push({q, z}); return; }
-      const c = q.k==='ball' ? q.col : q.c, a = c[3];
-      if(q.add){ if(a < 0.04) return; const cc = [c[0]*a, c[1]*a, c[2]*a];
-        if(q.k==='tube') tube(figA, q.pts, q.r, z, cc); else if(q.k==='ball') ball(figA, q.c[0], q.c[1], q.r, z, cc); else slab(figA, q.pts, z, 0.5, cc); return; }
-      if(a < 0.3) return;
-      if(q.k==='tube') tube(figO, q.pts, q.r, z, c);
-      else if(q.k==='ball') ball(figO, q.c[0], q.c[1], q.r, z, c);
-      else slab(figO, q.pts, z, 2.2, c);
-    });
-  }
   // ═══ fighters: rigged, cel-shaded people (r3d_people.js, r3d_cast.js), posed from the fight's state ═══
   const people = new Map(), PC = 5;   // built bodies are kept for the last few fighters
   const TRANSFORMED = ['mechult', 'naorocket', 'yukihole', 'mahisplit'];   // not a person in these states: the move's own drawing is used
@@ -1697,29 +1572,6 @@ const R3D = (() => {
     const q = personFor(slot, p); q.used = true; const el = p.respawnT > 0 ? (p.respawnTot||RESPAWN_DELAY) - p.respawnT : 0;
     q.root.visible = !hide && !(el >= DEATH_FADE) && !(p.tojiInvis && p.state!==S.DEAD && !tojiSeesSelf(p)) && !(p.iframes > 0 && p.state!==S.DEAD && (Math.floor(p.iframes/70) % 3===0));
     if(q.root.visible) posePerson(q, p, dt||16); return true;
-  }
-  const imgs = [];
-  const _imgTex = new WeakMap();
-  function texFor(img){
-    let t = _imgTex.get(img);
-    if(!t){ t = img instanceof HTMLCanvasElement ? new T.CanvasTexture(img) : new T.Texture(img); t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; t._dyn = img instanceof HTMLCanvasElement && img.width*img.height <= 256*256; _imgTex.set(img, t); }
-    else if(t._dyn) t.needsUpdate = true;
-    return t;
-  }
-  function drawImgs(){
-    let k = 0;
-    for(const {q, z} of imgs){
-      let m = imgPool[k];
-      if(!m){ const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(12), 3)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(8), 2)); geo.setIndex([0,1,2,0,2,3]);
-        m = new T.Mesh(geo, new T.MeshBasicMaterial({transparent:true, depthWrite:false, side:T.DoubleSide, toneMapped:false})); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); imgPool.push(m); }
-      const pa = m.geometry.getAttribute('position'), ua = m.geometry.getAttribute('uv');
-      q.q.forEach((p, i) => pa.setXYZ(i, p[0], H - p[1], z + 0.5));
-      ua.setXY(0, q.uv[0], 1 - q.uv[1]); ua.setXY(1, q.uv[2], 1 - q.uv[1]); ua.setXY(2, q.uv[2], 1 - q.uv[3]); ua.setXY(3, q.uv[0], 1 - q.uv[3]);
-      pa.needsUpdate = ua.needsUpdate = true; m.geometry.boundingSphere = null;
-      m.material.map = texFor(q.img); m.material.opacity = q.a; m.material.blending = q.add ? T.AdditiveBlending : T.NormalBlending; m.material.needsUpdate = true; m.visible = true; k++;
-    }
-    for(;k<imgPool.length;k++) imgPool[k].visible = false;
-    imgs.length = 0;
   }
 
   // ═══ terrain: subdivided outline → extruded, bevelled solid painted with the terrain art ═══
@@ -1808,15 +1660,6 @@ const R3D = (() => {
       scene.add(key); scene.add(key.target);
       bumpTex = makeBump();
       cut = {cam:{value:new T.Vector3()}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()}, rad:{value:80}};
-      // fighters: lit PBR (opaque) + glowing parts (additive)
-      figO = dyn(new T.MeshStandardMaterial({vertexColors:true, roughness:0.5, metalness:0.05, side:T.DoubleSide}), true);
-      figA = dyn(new T.MeshBasicMaterial({vertexColors:true, transparent:true, blending:T.AdditiveBlending, depthWrite:false, side:T.DoubleSide, toneMapped:false}), false);
-      figO.mesh.castShadow = true; figA.mesh.renderOrder = 6; scene.add(figO.mesh); scene.add(figA.mesh);
-      // the 2D effects layer on the fight line
-      fxCv = document.createElement('canvas'); fxCv.width = VW; fxCv.height = VH; fxG = fxCv.getContext('2d');
-      fxTex = new T.CanvasTexture(fxCv); fxTex.colorSpace = T.SRGBColorSpace;
-      fxMesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map:fxTex, transparent:true, depthWrite:false, depthTest:false, side:T.DoubleSide, toneMapped:false, fog:false}));
-      fxMesh.renderOrder = 10; fxMesh.frustumCulled = false; scene.add(fxMesh);
       // glow sprite
       { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32,32,0,32,32,32);
         gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0,0,64,64);
@@ -1849,6 +1692,7 @@ const R3D = (() => {
       lut0 = lt(); lut1 = lt(); finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1;
       if(typeof PEOPLE3D!=='undefined' && PEOPLE3D.M) PEOPLE3D.load();
       STAGE3D.init({R, scene, glow:glowTex, W:() => W, H:() => H}); roomEnv = scene.environment;
+      FX3D.init({scene, cam:camera, W:() => W, H:() => H});
       st.ok = true; return true;
     }catch(e){ st.why = String(e && e.message || e).slice(0, 200); console.warn('[Spirit Clash] 3D view off:', st.why); st.ok = false; return false; }
   }
@@ -1871,31 +1715,15 @@ const R3D = (() => {
     stageBG();
     if(terDirty) rebuildTerrainCanvas();
     // the realistic stage; until it has loaded (or if its files are missing) the painted one is shown
-    const sg = STAGE3D.frame(mapIdx, camPos.tx, camPos.ok ? camPos.y - 80 : H - me().y, camera.position, cut.a.value, v==='fp' ? 30 : 95, dt||16), dom = !!(activeDomain && _domLayer); STAGE3D.show(!!sg && !dom); st.stage = !!sg;
+    const sg = STAGE3D.frame(mapIdx, camPos.tx, camPos.ok ? camPos.y - 80 : H - me().y, camera.position, cut.a.value, v==='fp' ? 30 : 95, dt||16), D3 = FX3D.domain(H), dom = !!D3; STAGE3D.show(!!sg && !dom); st.stage = !!sg;
     if(!sg){ const k = terMap + ':' + _terVer; if(k!==terKey && (performance.now() - terT > 220 || !terMesh || terKey.split(':')[0]!==String(terMap))){ terKey = k; terT = performance.now(); buildTerrain(); } }
-    // ── the 2D effects pass, on the view around the fight ──
-    if(fxCv.width!==VW || fxCv.height!==VH){ fxCv.width = VW; fxCv.height = VH; }
-    fxG.setTransform(1,0,0,1,0,0); fxG.globalAlpha = 1; fxG.globalCompositeOperation = 'source-over'; fxG.clearRect(0, 0, VW, VH);
-    fxG.setTransform(cam.z, 0, 0, cam.z, -cam.x*cam.z, -cam.y*cam.z);
-    { const prev = ctx; ctx = fxG; R3D_HIDE = true;
-      try{ drawFallChunks();
-        if(phase==='fight') drawFight(dt);
-        else { drawParts(); drawRings(); if(phase==='roundend'){ drawFlameTrails(); drawExplosions(); } drawPuppet(); }
-        drawNetMarker(); }
-      catch(e){ loopErr('3d effects', e); }
-      finally { ctx = prev; R3D_HIDE = false; } }
-    fxTex.needsUpdate = true;
-    const vw = VW/cam.z, vh = VH/cam.z; fxMesh.scale.set(vw, vh, 1); fxMesh.position.set(cam.x + vw/2, H - (cam.y + vh/2), 1);
     // ── fighters ──
     const M = me(), O = M===p1 ? p2 : p1;
-    figO.reset(); figA.reset();
+    const old = [];
     for(const q of people.values()){ q.used = false; q.root.visible = false; }
-    [p1, p2, typeof puppet!=='undefined' ? puppet : null].forEach((p, i) => { const hide = v==='fp' && M===p; if(p && !showPerson(i, p, dt, hide)) buildFighter(p, hide); });
-    figO.done(); figA.done(); drawImgs();
-    // ── domain: its art wraps the whole view ──
-    if(activeDomain && _domLayer){
-      if(domSrc!==_domLayer){ if(domTex) domTex.dispose(); domSrc = _domLayer; domTex = new T.CanvasTexture(_domLayer); domTex.colorSpace = T.SRGBColorSpace; }
-      domTex.needsUpdate = true; scene.background = domTex; scene.fog = null; bgMesh.visible = false; if(terMesh) terMesh.visible = false;   // like 2D: the domain replaces the stage
+    [p1, p2, typeof puppet!=='undefined' ? puppet : null].forEach((p, i) => { const hide = v==='fp' && M===p; if(p && !showPerson(i, p, dt, hide) && !hide) old.push(p); });
+    // ── domain: a whole world of its own (FX3D); only the ground you fight on stays ──
+    if(D3){ scene.background = null; bgMesh.visible = false; if(terMesh) terMesh.visible = !sg; if(!scene.fog) scene.fog = new T.Fog(0, 1, 2); scene.fog.color.set(D3.fog[0]); scene.fog.near = D3.fog[1]; scene.fog.far = D3.fog[2];
     } else if(sg){ scene.background = null; bgMesh.visible = false; if(terMesh) terMesh.visible = false; if(sg.fog && FX.haze){ if(!scene.fog) scene.fog = new T.Fog(0, 1, 2); scene.fog.color.set(sg.fog[0]); scene.fog.near = sg.fog[1]; scene.fog.far = sg.fog[2]; } else scene.fog = null;
     } else { scene.background = skyCol; bgMesh.visible = true; if(terMesh) terMesh.visible = true;
       if(FX.haze){ if(!scene.fog) scene.fog = new T.Fog(skyCol, 900, 3400); scene.fog.color.copy(skyCol); scene.fog.near = 900; scene.fog.far = 3400; } else scene.fog = null; }
@@ -1917,8 +1745,9 @@ const R3D = (() => {
     key.intensity = SG.ki*2.4*(activeDomain ? 0.6 : 1);
     key.target.position.set(camPos.tx, camPos.ty, 0); key.position.set(camPos.tx + kd[0]*1400, camPos.ty - kd[1]*1400, kd[2]*1400);
     hemi.intensity = activeDomain ? 0.8 : 1.1; key.color.set(SG.kc); scene.environment = roomEnv; scene.environmentIntensity = 0.35;
+    if(D3){ key.color.set(D3.lit); hemi.intensity = 0.5; scene.environmentIntensity = D3.amb; }
     if(sg && !dom){ const q = sg.key; key.color.set(q.c); key.intensity = q.k; key.position.set(camPos.tx + q.d[0]*1400, camPos.ty - q.d[1]*1400, q.d[2]*1400); hemi.intensity = 0.12; scene.environment = sg.envMap; scene.environmentIntensity = sg.amb; }
-    if(PEOPLE3D.U.lit.value){ const u = PEOPLE3D.U, w = new T.Color(1, 1, 1); u.time.value = performance.now()/1000; u.key.value = Math.max(0.01, key.intensity); u.lit.value.copy(key.color).lerp(w, 0.6).multiplyScalar(0.92); u.shade.value.copy(hemi.groundColor).lerp(new T.Color(0.58, 0.52, 0.76), 0.8); u.rim.value.copy(hemi.color).lerp(w, 0.4); if(sg && !dom){ u.lit.value.set(sg.lit).multiplyScalar(0.95); u.shade.value.set(sg.shade); } }
+    if(PEOPLE3D.U.lit.value){ const u = PEOPLE3D.U, w = new T.Color(1, 1, 1); u.time.value = performance.now()/1000; u.key.value = Math.max(0.01, key.intensity); u.lit.value.copy(key.color).lerp(w, 0.6).multiplyScalar(0.92); u.shade.value.copy(hemi.groundColor).lerp(new T.Color(0.58, 0.52, 0.76), 0.8); u.rim.value.copy(hemi.color).lerp(w, 0.4); if(sg && !dom){ u.lit.value.set(sg.lit).multiplyScalar(0.95); u.shade.value.set(sg.shade); } if(D3){ u.lit.value.set(D3.lit).multiplyScalar(0.95); u.shade.value.set(D3.shade); } }
     const Ls = [];
     for(const s of (typeof olShots!=='undefined' ? olShots : [])){ if(!s || !s.col || s.x < -100 || s.kind==='regwall' || (s.delay && s.t < s.delay)) continue; Ls.push([s.x, s.y, s.col, 1, 10 + (s.r||8)*1.6]); }
     if(typeof explosions!=='undefined') for(const e of explosions) Ls.push([e.x, e.y, '#ffa040', 2*Math.min(1, e.life||1), 60]);
@@ -1930,8 +1759,9 @@ const R3D = (() => {
     let gi = 0;
     for(const s of Ls){ if(gi >= 24) break; let sp = glowPool[gi];
       if(!sp){ sp = new T.Sprite(new T.SpriteMaterial({map:glowTex, blending:T.AdditiveBlending, depthWrite:false, transparent:true, toneMapped:false, fog:false})); sp.renderOrder = 8; scene.add(sp); glowPool.push(sp); }
-      sp.position.set(s[0], H - s[1], 0); sp.scale.setScalar(s[4]*2.2); sp.material.color.set(typeof s[2]==='string' && s[2][0]==='#' ? s[2].slice(0, 7) : '#ffffff'); sp.material.opacity = Math.min(1, 0.55*s[3]); sp.visible = true; gi++; }
+      sp.position.set(s[0], H - s[1], 0); sp.scale.setScalar(s[4]*2.2); sp.material.color.set(typeof s[2]==='string' && s[2][0]==='#' ? s[2].slice(0, 7) : '#ffffff'); sp.material.opacity = Math.min(1, 0.22*s[3]); sp.visible = true; gi++; }
     for(;gi<glowPool.length;gi++) glowPool[gi].visible = false;
+    FX3D.frame(old);
     // ── grade (blends over 0.45s; domains have their own) ──
     const gk = activeDomain && PFX.GRADES[activeDomain.type] ? activeDomain.type : (PFX.STAGE[mapIdx] || PFX.STAGE[0]).grade;
     if(!FX.grade){ setLut(lut0, 'off'); setLut(lut1, 'off'); lutKey = ''; lutTo = 'off'; }
@@ -1944,12 +1774,13 @@ const R3D = (() => {
     mbMat.uniforms.tCol.value = rtScene.texture; mbMat.uniforms.tDep.value = rtScene.depthTexture;
     mbMat.uniforms.uAmt.value = FX.blur ? 0.5 : 0; mbMat.uniforms.uInv.value.copy(vp).invert(); mbMat.uniforms.uPrev.value.copy(prevVP || vp); prevVP = vp;
     pass(mbMat, rtA);
-    bloom.strength = sg && !dom ? 0.22 : 0.55; bloom.threshold = sg && !dom ? 1.02 : 0.85;
+    bloom.strength = sg ? 0.3 : 0.55; bloom.threshold = sg ? 1.02 : 0.85;
     if(FX.bloom) bloom.render(R, null, rtA, dt/1000, false);
     finMat.uniforms.tCol.value = rtA.texture; finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1; finMat.uniforms.uMix.value = lutMix; finMat.uniforms.uVig.value = activeDomain ? 0.45 : 0.3;
     pass(finMat, null);
     ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(R.domElement, Math.round(f.ox), Math.round(f.oy), fw, fh); ctx.restore();
+    try{ FX3D.overlay(f); }catch(e){ loopErr('3d labels', e); }
     st.on = true; st.ms += (performance.now() - t0 - st.ms)*0.05;
     return true;
   }

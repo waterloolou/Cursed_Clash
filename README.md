@@ -24,6 +24,7 @@ That's it. Everything is in that one file.
 
 ## Latest: Spirit Clash in 3D (Dec 29)
 Full notes and how to undo it: [`changes/dec29-3d.md`](changes/dec29-3d.md).
+- **Real 3D effects:** explosions, orbs, beams, slashes, auras and summons have volume, and every domain is a world you stand in.
 - **Play in 3D**, from behind your fighter (**3rd person**) or through their eyes (**1st person**). The fights themselves are unchanged: same moves, hitboxes, balance and online play. Fighters still move along one line, like a 2.5D fighting game.
 - **3D fighters** are real rigged people with their own face, build, clothes and hair, drawn in a dark action-anime style: hard cel shadows, ink outlines, sharp hair and big graphic eyes. The designs are new and original to Spirit Clash.
 - **Realistic places:** every stage is now a real 3D location made from photo-scanned surfaces, props and skies: a wet night street over a three-level subway with a train, a temple school in a forest, a collapsed downtown, a sports hall, a harbour at sundown, a theatre and brick rooftops at dusk. Ground still breaks in fights.
