@@ -1486,7 +1486,7 @@ function subLimb(c, x0, y0, x1, y1, x2, y2){
 // ═══════════════════════════════════════════════════════════════════
 var R3D_HIDE = false;   // true while the 2D effects pass runs: fighters are not drawn there (they are 3D models)
 const R3D = (() => {
-  const st = {mode:'auto', ok:false, tried:false, why:'', on:false, dir:1, ms:0, res:1, slow:0, flip:false, keyMap:{}};
+  const st = {warm:{}, mode:'auto', ok:false, tried:false, why:'', on:false, dir:1, ms:0, res:1, slow:0, flip:false, keyMap:{}};
   try{ const s = JSON.parse(localStorage.getItem('cc_view')||'null'); if(s && ['auto','3p','fp','2d'].includes(s.mode)) st.mode = s.mode; }catch(e){}
   if(st.mode==='auto' && /SpiritClashApp/.test(navigator.userAgent)) st.mode = '3p';   // the Windows app always has a real graphics card
   { let q = null; try{ q = new URLSearchParams(location.search).get('view'); }catch(e){} if(['auto','3p','fp','2d'].includes(q)) st.mode = q; }
@@ -1783,6 +1783,8 @@ const R3D = (() => {
     if(lutMix < 1) lutMix = Math.min(1, lutMix + (dt||16)/450);
     // ── render: scene → motion blur → bloom → curve + grade → canvas ──
     R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (st.fr = (st.fr||0) + 1) % 2===0 || st.fr < 4;   // shadows every other frame: they were half the geometry
+    // Direct3D compiles a shader the first time it draws (up to 1.6 s for a domain): draw both fighters' domains once, unseen, as the match starts
+    if(sg && !activeDomain) for(const p of [p1, p2]){ const ty = p.type==='hakari' ? 'gamble' : domainTypeOf(p); if(st.warm[ty]) continue; st.warm[ty] = 1; const fog = scene.fog; activeDomain = {type:ty, timer:5000, totalDuration:9000}; try{ const w = FX3D.domain(H); scene.fog = new T.Fog(w.fog[0], w.fog[1], w.fog[2]); FX3D.warm(true); R.setRenderTarget(rtScene); R.render(scene, camera); }finally{ activeDomain = null; scene.fog = fog; FX3D.warm(false); FX3D.domain(H); } break; }
     R.setRenderTarget(rtScene); R.render(scene, camera);
     const vp = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     mbMat.uniforms.tCol.value = rtScene.texture; mbMat.uniforms.tDep.value = rtScene.depthTexture;
@@ -8028,8 +8030,9 @@ function startDomain(owner){
   snd('domain', owner.x); sayFor(owner, DOMAIN_LINES[activeDomain.type]);
   if(activeDomain.type==='court') courtInit(activeDomain);
 }
+const domainTypeOf = owner => owner.type === 'sukuna' ? 'shrine' : owner.type === 'yuta' ? 'love' : owner.type === 'higuruma' ? 'court' : owner.type === 'kenjaku' ? 'womb' : owner.type === 'jogo' ? 'volcano' : owner.type === 'dagon' ? 'ocean' : owner.type === 'mahito' ? 'soul' : owner.type === 'naoyac' ? 'moon' : owner.type === 'meguna' ? 'shrine' : 'void';
 function _startDomainLocal(owner){
-  const type = owner.type === 'sukuna' ? 'shrine' : owner.type === 'yuta' ? 'love' : owner.type === 'higuruma' ? 'court' : owner.type === 'kenjaku' ? 'womb' : owner.type === 'jogo' ? 'volcano' : owner.type === 'dagon' ? 'ocean' : owner.type === 'mahito' ? 'soul' : owner.type === 'naoyac' ? 'moon' : owner.type === 'meguna' ? 'shrine' : 'void';
+  const type = domainTypeOf(owner);
   const duration = type === 'love' ? YUTA_DOMAIN_DUR : DOMAIN_DURATION;
   activeDomain = {
     owner, type,
