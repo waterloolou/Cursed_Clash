@@ -12,7 +12,7 @@ const FX3D = (() => {
     else if((m = s.match(/hsla?\(([^)]+)\)/))){ const v = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat), h = ((v[0]%360)+360)%360/30, S = v[1]/100, L = v[2]/100, a = S*Math.min(L, 1-L), f = n => { const k = (n + h)%12; return lin(L - a*Math.max(-1, Math.min(k-3, 9-k, 1))); }; r = [f(0), f(8), f(4), v.length > 3 ? v[3] : 1]; }
     else if(s==='white') r = [1, 1, 1, 1]; else if(s==='black') r = [0, 0, 0, 1]; if(cc.size > 3000) cc.clear(); cc.set(s, r); return r; }
   const NOISE = `float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }
-    float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z); }
     float f3(vec3 p){ return n3(p)*.55 + n3(p*2.1)*.28 + n3(p*4.3)*.17; }`;
 
   // ── growing vertex buffers: solid (cel-lit), glow (adds light), soft (dark or see-through) ──

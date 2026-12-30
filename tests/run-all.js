@@ -10,6 +10,7 @@ const steps = [
   ['N  Nov 27 content',   'content.js', []],
   ['Q4 menus',            'ui.js', []],
   ['FX effects',          'fx.js', []],
+  ['Direct3D shader rules','glsl.js', []],
   ['3D view',             'view3d.js', []],
   ['3D effects',          'fx3d.js', []],
   ['3D camera',           'cam3d.js', []],

@@ -19,7 +19,7 @@ const STAGE3D = (() => {
   const VW = '#include <project_vertex>\n { vec4 sw = vec4(transformed, 1.);\n #ifdef USE_INSTANCING\n sw = instanceMatrix*sw;\n #endif\n vSW = (modelMatrix*sw).xyz; }';
   function lampy(m, extra){ m.onBeforeCompile = s => { s.uniforms.uLP = U.lp; s.uniforms.uLC = U.lc; s.vertexShader = 'varying vec3 vSW;\n' + s.vertexShader.replace('#include <project_vertex>', VW); s.fragmentShader = LAMP + '\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', LAMPS); if(extra) extra(s); }; m.customProgramCacheKey = () => 'lampy' + (extra ? extra.key||1 : 0); return m; }
   const NOISE = `float h2(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.x); }
-    float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+    float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1.,0.)), f.x), mix(h2(i+vec2(0.,1.)), h2(i+vec2(1.,1.)), f.x), f.y); }
     float fb(vec2 p){ return n2(p)*.52 + n2(p*2.3)*.27 + n2(p*5.1)*.15; }`;
   const surfs = {}; function surface(cut = true){
     if(surfs[cut]) return surfs[cut]; const m = surfs[cut] = new T.MeshStandardMaterial({roughness:1, metalness:1, envMapIntensity:1});
@@ -45,7 +45,7 @@ const STAGE3D = (() => {
           diffuseColor.rgb = sD;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(mix(sA.g*sR.x, .32, damp*.7), .035, pud), .03, 1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sR.y >= 0. ? sR.y : sA.b; if(sR.z > .5) metalnessFactor = sA.b;')
-        .replace('#include <normal_fragment_maps>', `{ vec3 tn = textureGrad(uNor, vec3(uv, lf), gx, gy).xyz*2. - 1.; tn.xy *= (sR.z > .5 ? 0. : 1.)*(1. - pud); vec3 tx = top ? vec3(1,0,0) : side ? vec3(0,0,-sign(gn.x)) : vec3(sign(gn.z),0,0), ty = top ? vec3(0,0,-1) : vec3(0,1,0);
+        .replace('#include <normal_fragment_maps>', `{ vec3 tn = textureGrad(uNor, vec3(uv, lf), gx, gy).xyz*2. - 1.; tn.xy *= (sR.z > .5 ? 0. : 1.)*(1. - pud); vec3 tx = top ? vec3(1.,0.,0.) : side ? vec3(0.,0.,-sign(gn.x)) : vec3(sign(gn.z),0.,0.), ty = top ? vec3(0.,0.,-1.) : vec3(0.,1.,0.);
           float rp = pud*.012; tn.x += rp*sin(vSW.x*.09 + uT*1.3)*cos(vSW.z*.11 + uT); vec3 wn = normalize(tx*tn.x + ty*tn.y + gn*max(tn.z, .2) + pane); normal = normalize((viewMatrix*vec4(wn, 0.)).xyz)*(gl_FrontFacing ? 1. : -1.); }`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1., .72, .42)*litW*.9;')
         .replace('#include <lights_fragment_begin>', LAMPS)

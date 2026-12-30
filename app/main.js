@@ -3,7 +3,7 @@
 const { app, BrowserWindow, shell } = require('electron'), path = require('path'), fs = require('fs');
 app.commandLine.appendSwitch('force_high_performance_gpu');   // laptops: the NVIDIA/AMD card, not the built-in graphics
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
-const bench = process.argv.includes('--bench');
+const bench = (process.argv.find(a => a.startsWith('--bench'))||'').replace(/^--bench=?/, m => m ? 'bench' : '').replace(/^bench(?=diag)/, '');
 app.whenReady().then(() => {
   const w = new BrowserWindow({width:1600, height:900, backgroundColor:'#000', autoHideMenuBar:true, show:false, title:'Spirit Clash', webPreferences:{backgroundThrottling:false, contextIsolation:true, nodeIntegration:false, sandbox:true}});
   w.removeMenu(); w.webContents.setUserAgent(w.webContents.getUserAgent() + ' SpiritClashApp');
@@ -13,7 +13,7 @@ app.whenReady().then(() => {
   w.once('ready-to-show', () => { w.maximize(); w.show(); });
   w.loadFile(path.join(__dirname, 'game', 'index.html'), bench ? {query:{view:'3p'}} : {}).then(async () => {
     if(!bench) return; const out = path.join(app.getPath('temp'), 'spirit-clash-speed.json'); let r;
-    try{ await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, 'arena.js'), 'utf8') + ';0'); r = await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, 'bench.js'), 'utf8')); }catch(e){ r = {error:String(e)}; }
+    try{ await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, 'arena.js'), 'utf8') + ';0'); r = await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, bench + '.js'), 'utf8')); }catch(e){ r = {error:String(e)}; }
     fs.writeFileSync(out, JSON.stringify(r, null, 1)); app.quit(); });
 });
 app.on('window-all-closed', () => app.quit());

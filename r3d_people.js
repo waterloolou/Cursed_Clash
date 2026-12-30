@@ -213,7 +213,7 @@ const PEOPLE3D = (() => {
   // graphic metal reflections. The stage sets the light: uLit/uShade tint the two tones, uKey is the key light's strength.
   Object.assign(U, {lit:{value:null}, shade:{value:null}, key:{value:3}, rim:{value:null}, line:{value:1}});
   const NOISE = `float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }
-        float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+        float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z); }`;
   let _mat, _ink; function material(){
     if(_mat) return _mat; U.lit.value = new T.Color(1,1,1); U.shade.value = new T.Color(0.46,0.42,0.62); U.rim.value = new T.Color(0.75,0.85,1);
     const m = _mat = new T.MeshStandardMaterial({vertexColors:true, side:T.DoubleSide, roughness:1, metalness:0});
