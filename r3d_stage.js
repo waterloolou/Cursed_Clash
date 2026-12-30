@@ -13,19 +13,41 @@ const STAGE3D = (() => {
 
   // ── shaders ── lamps: the nearest lamps light every surface and prop (cheap, no shadows)
   const LAMP = `uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}]; varying vec3 vSW;`;
-  const LAMPS = `#include <lights_fragment_begin>
+  let CITY = false; const SUNU = {uSV:{value:null}, uSM:{value:null}, uTM:{value:null}, uTB:{value:null}};
+  const SUN = `uniform mat4 uSV; uniform highp sampler2D uSM, uTM; uniform vec4 uTB;
+    float sunAt(vec3 p){ vec3 c = (uSV*vec4(p, 1.)).xyz*.5 + .5; if(c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1.) return 1.; vec2 q = c.xy*4096. - .5, f = fract(q), o = (floor(q) + .5)/4096.; float s = 0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ float w = (x < 0 ? 1. - f.x : x > 0 ? f.x : 1.)*(y < 0 ? 1. - f.y : y > 0 ? f.y : 1.); s += w*step(c.z - .0011, texture2D(uSM, o + vec2(float(x), float(y))/4096.).r); } return s*.25; }
+    float skyAt(vec3 p){ vec2 q = (p.xz - uTB.xy)/uTB.zw; float o = 0.; for(int i=0;i<8;i++){ float a = float(i)*2.4, r = 40. + float(i)*42.; vec2 u = q + vec2(cos(a), sin(a))*r/uTB.zw; float h = texture2D(uTM, u).r; o += 1. - smoothstep(6., 60. + r*1.3, h - p.y); } return .16 + .84*o*.125; }\n`;
+  const withSun = s => { if(CITY) Object.assign(s.uniforms, SUNU); };
+  const LAMPS = `#include <lights_fragment_begin>\n//SUN
     for(int i=0;i<${NL};i++){ vec3 dl = uLP[i].xyz - vSW; float d = length(dl), a = 1. - pow(min(d/uLP[i].w, 1.), 4.); if(a <= 0.) continue; a = a*a/(1. + d*d/(uLP[i].w*uLP[i].w*.05));
       IncidentLight il; il.color = uLC[i]*a; il.direction = normalize((viewMatrix*vec4(dl, 0.)).xyz); il.visible = true; RE_Direct(il, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }`;
+  const sunFn = () => CITY ? SUN : '', sunIn = t => CITY ? t.replace('//SUN', 'float sunK = sunAt(vSW); reflectedLight.directDiffuse *= sunK; reflectedLight.directSpecular *= sunK;') : t;
   const VW = '#include <project_vertex>\n { vec4 sw = vec4(transformed, 1.);\n #ifdef USE_INSTANCING\n sw = instanceMatrix*sw;\n #endif\n vSW = (modelMatrix*sw).xyz; }';
-  function lampy(m, extra){ m.onBeforeCompile = s => { s.uniforms.uLP = U.lp; s.uniforms.uLC = U.lc; s.vertexShader = 'varying vec3 vSW;\n' + s.vertexShader.replace('#include <project_vertex>', VW); s.fragmentShader = LAMP + '\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', LAMPS); if(extra) extra(s); }; m.customProgramCacheKey = () => 'lampy' + (extra ? extra.key||1 : 0); return m; }
+  function lampy(m, extra){ m.onBeforeCompile = s => { s.uniforms.uLP = U.lp; s.uniforms.uLC = U.lc; withSun(s); s.vertexShader = 'varying vec3 vSW;\n' + s.vertexShader.replace('#include <project_vertex>', VW); s.fragmentShader = LAMP + '\n' + sunFn() + s.fragmentShader.replace('#include <lights_fragment_begin>', sunIn(LAMPS)).replace('#include <aomap_fragment>', CITY ? 'float skO = skyAt(vSW + vec3(0., 12., 0.)); reflectedLight.indirectDiffuse *= skO; reflectedLight.indirectSpecular *= skO;' : '#include <aomap_fragment>'); if(extra) extra(s); }; m.customProgramCacheKey = () => (CITY ? 'c' : '') + 'lampy' + (extra ? extra.key||1 : 0); return m; }
   const NOISE = `float h2(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.x); }
     float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1.,0.)), f.x), mix(h2(i+vec2(0.,1.)), h2(i+vec2(1.,1.)), f.x), f.y); }
     float fb(vec2 p){ return n2(p)*.52 + n2(p*2.3)*.27 + n2(p*5.1)*.15; }`;
+  // a real facade from one flat wall: windows set back into the wall, frames, and a furnished room behind every pane (all in the shader)
+  const FACADE = `if(sR.z > 1.5 && !top){ vec2 cell = vec2(150., 156.), p = vec2(side ? vSW.z : vSW.x, vSW.y), id = floor(p/cell), f = p - id*cell; bool shop = id.y < .5; float seed = h2(id*vec2(1.3, 2.1) + (side ? vec2(floor(vSW.x/75.), 9.) : vec2(floor(vSW.z/75.), 3.)) + lf*3.1);
+    vec2 a = shop ? vec2(10., 14.) : sR.z > 2.5 ? vec2(16., 34.) : vec2(38., 40.), b = shop ? vec2(140., 118.) : sR.z > 2.5 ? vec2(134., 132.) : vec2(112., 126.); vec3 V3 = normalize(cameraPosition - vSW); float vn = max(dot(V3, gn), .04), su = 1.; vec2 vt = vec2(side ? V3.z : V3.x, V3.y);
+    float lod = clamp(1.6 - length(cameraPosition - vSW)/5200., 0., 1.), rc = 13.*lod; vec2 g = f - vt/vn*rc; vec2 in0 = step(a, f)*step(f, b), in1 = step(a, g)*step(g, b);
+    float ledge = !shop && f.y < a.y && f.y > a.y - 7. && f.x > a.x - 6. && f.x < b.x + 6. ? 1. : 0.; sD *= 1. + ledge*.35; float str = smoothstep(26., 0., a.y - f.y)*step(f.y, a.y)*in0.x; sD *= 1. - .22*str*h2(id + 8.);   // sill, and the dirt that runs down below it
+    if(shop && f.y > 118. && f.y < 142.){ { vec3 sc = vec3(h2(id*3.), h2(id*5.), h2(id*7.)); sc = mix(vec3(dot(sc, vec3(.33))), sc, .55)*.2 + .02; float lt = step(.35, h2(floor(vec2(f.x/7., 1.)) + id*3.))*step(125., f.y)*step(f.y, 135.)*step(34., f.x)*step(f.x, 116.)*step(.28, fract(f.x/7.)); sD = mix(sc, vec3(.75,.72,.64), lt); sA = vec3(1., .45, 0.); facade = 1.; } }
+    if(in0.x*in0.y > .5){ if(in1.x*in1.y < .5){ sD *= g.y > b.y ? .35 : .6; sA.r *= .7; }
+      else { vec2 e = min(g - a, b - g); float mid = abs(g.x - (a.x + b.x)*.5), tr = shop ? 99. : abs(g.y - mix(a.y, b.y, .68)); float fr = 1. - smoothstep(3.2, 4.2, min(min(e.x, e.y), min(mid + 1.2, tr + 1.4)));
+        if(fr > .5){ sD = mix(vec3(.06), vec3(.42), step(.5, h2(vec2(lf, 4.)))); sA = vec3(1., .5, 0.); }
+        else { facade = 1.; vec3 d3 = vec3(-vt, -vn); vec3 rs = vec3(cell.x, cell.y - 12., 190. + 90.*seed), q0 = vec3(g, 0.), t3 = (mix(vec3(0., 0., -1.), vec3(1., 1., -1.), step(vec3(0.), d3))*rs - q0)/d3; t3.z = -rs.z/d3.z; float tm = min(t3.x, min(t3.y, t3.z)); vec3 h = q0 + d3*tm; vec3 wc = mix(vec3(.62,.57,.5), vec3(.45,.5,.55), h2(id + 1.7))*(.6 + .5*h2(id*4.4));
+          vec3 rc3 = tm==t3.y ? (d3.y < 0. ? vec3(.2,.13,.08)*(.6 + .5*n2(h.xz*.09)) : vec3(.75) + 3.5*step(.8, sin(h.x*.09))*step(abs(h.z + rs.z*.5), 40.)*step(.55, seed)) : wc;
+          if(tm!=t3.y){ float o = step(h.y, 38. + 44.*h2(vec2(floor((tm==t3.z ? h.x : h.z)/34.), id.x + id.y*3.))); rc3 *= mix(1., .32 + .3*h2(vec2(floor(h.x/34.), 5.) + id), o); }
+          if(shop){ rc3 *= 1.3; float gd = step(h.y, 20. + 40.*h2(floor(h.xz/22.) + id)); rc3 = mix(rc3, mix(vec3(.35,.3,.25), vec3(h2(floor(h.xy/14.) + 1.), h2(floor(h.xy/14.) + 2.), h2(floor(h.xy/14.) + 3.)), .35)*.7, gd*.7); }
+          float dl = exp(h.z*.009), lit = step(.62, h2(id*1.9 + lf)); rc3 *= .16*dl + (shop ? .5 : .32)*lit;
+          float cu = h2(id*2.7 + 5.)*46.; if(!shop && (g.x < a.x + cu || g.x > b.x - cu*.8)) rc3 = mix(vec3(.5,.47,.42), vec3(.32,.36,.42), h2(id*6.))*(.17 + .1*lit)*(.75 + .25*sin(g.x*1.1)); if(!shop && h2(id*8.1) > .6 && g.y > b.y - 60.*h2(id*9.)) rc3 = vec3(.5,.48,.44)*(.14 + .06*step(.3, fract(g.y/5.)));
+          room = rc3*.9; sD = vec3(.012,.016,.02); sA = vec3(1., .04, .0); pane = (vec3(seed, h2(id*1.7), .5) - .5)*.03; } } } }`;
   const surfs = {}; function surface(cut = true){
     if(surfs[cut]) return surfs[cut]; const m = surfs[cut] = new T.MeshStandardMaterial({roughness:1, metalness:1, envMapIntensity:1});
-    m.onBeforeCompile = s => { for(const [k, u] of [['uLP','lp'],['uLC','lc'],['uWet','wet'],['uWetY','wetY'],['uGrid','grid'],['uOcc','occ'],['uGI','gi'],['uDiff','diff'],['uNor','nor'],['uArm','arm'],['uTile','tile'],['uTint','tint'],['uRM','rm'],['uT','time']]) s.uniforms[k] = U[u];
+    m.onBeforeCompile = s => { for(const [k, u] of [['uLP','lp'],['uLC','lc'],['uWet','wet'],['uWetY','wetY'],['uGrid','grid'],['uOcc','occ'],['uGI','gi'],['uDiff','diff'],['uNor','nor'],['uArm','arm'],['uTile','tile'],['uTint','tint'],['uRM','rm'],['uT','time']]) s.uniforms[k] = U[u]; withSun(s);
       s.vertexShader = 'attribute float aLayer; varying float vL; varying vec3 vSW, vSN;\n' + s.vertexShader.replace('#include <project_vertex>', VW + '\n vL = aLayer; vSN = normal;');
-      s.fragmentShader = `precision highp sampler2DArray; ${LAMP} varying float vL; varying vec3 vSN; uniform sampler2DArray uDiff, uNor, uArm; uniform sampler2D uGrid, uOcc; uniform vec4 uGI; uniform float uTile[16], uWet, uWetY, uT; uniform vec4 uTint[16], uRM[16];
+      s.fragmentShader = `precision highp sampler2DArray; ${LAMP} ${sunFn()} varying float vL; varying vec3 vSN; uniform sampler2DArray uDiff, uNor, uArm; uniform sampler2D uGrid, uOcc; uniform vec4 uGI; uniform float uTile[16], uWet, uWetY, uT; uniform vec4 uTint[16], uRM[16];
         ${NOISE}\n` + s.fragmentShader
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
           vec3 gn = normalize(vSN), an = abs(gn); int ly = int(vL + .5);
@@ -37,20 +59,22 @@ const STAGE3D = (() => {
           vec3 sD = textureGrad(uDiff, vec3(uv, lf), gx, gy).rgb, sA = textureGrad(uArm, vec3(uv, lf), gx, gy).rgb;
           float big = fb(uv*tl/310. + lf*7.); sD = mix(vec3(dot(sD, vec3(.3,.59,.11))), sD, sT.a)*sT.rgb*(.82 + .36*big);
           float glassy = 0., litW = 0.; vec3 pane = vec3(0.);
-          if(sR.z > .5){ // curtain wall: steel mullions, glass panes that each lean a hair differently, some lit from inside
+          vec3 room = vec3(0.); float facade = 0.;
+          ${CITY ? FACADE : ''}
+          if(sR.z > .5 && sR.z < 1.5){ // curtain wall: steel mullions, glass panes that each lean a hair differently, some lit from inside
             vec2 q = (top ? vSW.xz : side ? vSW.zy : vSW.xy)/vec2(34., 44.), id = floor(q), f = fract(q); vec2 e = min(f, 1.-f)*vec2(34., 44.); glassy = top ? 0. : smoothstep(1.2, 2., min(e.x, e.y)); float r = h2(id + 3.7);
             sD = mix(vec3(.09,.1,.11), vec3(.012,.02,.026), glassy); sA = vec3(1., mix(.45, .035, glassy), mix(1., 0., glassy)); pane = (vec3(r, h2(id*1.7), .5) - .5)*.05*glassy; litW = glassy*step(1. - sR.w, h2(id*2.3 + 1.))*(.5 + .5*fb(f*5. + id)); }
           float occ = texture2D(uOcc, (vec2(vSW.x, uGI.z - vSW.y) + vec2(gn.x, -gn.y)*16.)/(uGI.xy*uGI.w)).r; float wetK = uWet*step(uWetY, vSW.y); float sAO = sA.r*(1. - .62*occ);
           float pud = 0., damp = wetK*.15; if(top && wetK > 0.){ pud = smoothstep(.5, .62, fb(vSW.xz/190. + 3.))*wetK; damp = wetK*(.55 + .3*n2(vSW.xz/60.)); } damp = max(damp, pud); sD *= 1. - .5*damp;
           diffuseColor.rgb = sD;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(mix(sA.g*sR.x, .32, damp*.7), .035, pud), .03, 1.);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sR.y >= 0. ? sR.y : sA.b; if(sR.z > .5) metalnessFactor = sA.b;')
-        .replace('#include <normal_fragment_maps>', `{ vec3 tn = textureGrad(uNor, vec3(uv, lf), gx, gy).xyz*2. - 1.; tn.xy *= (sR.z > .5 ? 0. : 1.)*(1. - pud); vec3 tx = top ? vec3(1.,0.,0.) : side ? vec3(0.,0.,-sign(gn.x)) : vec3(sign(gn.z),0.,0.), ty = top ? vec3(0.,0.,-1.) : vec3(0.,1.,0.);
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sR.y >= 0. ? sR.y : sA.b; if(sR.z > .5 && sR.z < 1.5 || facade > .5) metalnessFactor = sA.b;')
+        .replace('#include <normal_fragment_maps>', `{ vec3 tn = textureGrad(uNor, vec3(uv, lf), gx, gy).xyz*2. - 1.; tn.xy *= (sR.z > .5 && sR.z < 1.5 ? 0. : 1. - facade)*(1. - pud); vec3 tx = top ? vec3(1.,0.,0.) : side ? vec3(0.,0.,-sign(gn.x)) : vec3(sign(gn.z),0.,0.), ty = top ? vec3(0.,0.,-1.) : vec3(0.,1.,0.);
           float rp = pud*.012; tn.x += rp*sin(vSW.x*.09 + uT*1.3)*cos(vSW.z*.11 + uT); vec3 wn = normalize(tx*tn.x + ty*tn.y + gn*max(tn.z, .2) + pane); normal = normalize((viewMatrix*vec4(wn, 0.)).xyz)*(gl_FrontFacing ? 1. : -1.); }`)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1., .72, .42)*litW*.9;')
-        .replace('#include <lights_fragment_begin>', LAMPS)
-        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= sAO; reflectedLight.indirectSpecular *= mix(1., sAO, .7); reflectedLight.directDiffuse *= mix(1., sAO, .45); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.7)); reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(.55));'); };
-    m.customProgramCacheKey = () => 'surf' + cut; return m;
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1., .72, .42)*litW*.9 + room;')
+        .replace('#include <lights_fragment_begin>', sunIn(LAMPS))
+        .replace('#include <aomap_fragment>', (CITY ? 'sAO *= skyAt(vSW + gn*14.);' : '') + 'reflectedLight.indirectDiffuse *= sAO; reflectedLight.indirectSpecular *= mix(1., sAO, .7); reflectedLight.directDiffuse *= mix(1., sAO, .45); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.7)); reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(.55));'); };
+    m.customProgramCacheKey = () => (CITY ? 'c' : '') + 'surf' + cut; return m;
   }
 
   // ═══ one stage being built ═══
@@ -68,6 +92,7 @@ const STAGE3D = (() => {
     // scanned props: list of [x, y, z, turn, size]
     S.prop = (n, list, o = {}) => S.jobs.push(load('p_' + n).then(async ([b]) => { const raw = Uint8Array.from(atob(b), c => c.charCodeAt(0)), gl = await new T.GLTFLoader().parseAsync(raw.buffer, ''); gl.scene.updateMatrixWorld(true); const one = new T.Matrix4();
       gl.scene.traverse(m => { if(!m.isMesh) return; const mt = m.material; if(mt.transparent && !/glass/i.test(mt.name)){ mt.transparent = false; mt.alphaTest = 0.45; mt.side = T.DoubleSide; } if(/bulb/i.test(mt.name) || (o.lit && /glass/i.test(mt.name))){ mt.emissive = new T.Color(o.lit||'#ffd9a0'); mt.emissiveIntensity = 1.2; } if(o.tint) mt.color.multiply(new T.Color(o.tint)); lampy(mt);
+        if(CITY){ const Q = new Map(); for(const a of list){ const q = Math.floor(a[0]/2600) + ',' + Math.floor(a[2]/2600); if(!Q.has(q)) Q.set(q, []); Q.get(q).push(a); } for(const l of Q.values()){ const im = new T.InstancedMesh(m.geometry, mt, l.length); l.forEach(([x, y, z, r = 0, s = 1], i) => im.setMatrixAt(i, one.compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, r, 0)), new T.Vector3(s*M, s*M, s*M)).multiply(m.matrixWorld))); im.receiveShadow = true; im.computeBoundingSphere(); im.small = o.far || 4200; g.add(im); } return; }
         for(const [x, y, z, r = 0, s = 1] of list){ const o2 = new T.Mesh(m.geometry, mt); o2.matrixAutoUpdate = false; o2.matrix.copy(one.compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, r, 0)), new T.Vector3(s*M, s*M, s*M)).multiply(m.matrixWorld)); o2.castShadow = o.cast!==false && !mt.transparent && Math.abs(z) < 320; o2.receiveShadow = true; g.add(o2); } }); }));
     // windows on a wall facing the camera: recessed frame, reflective glass, some rooms lit
     S.windows = (x0, x1, y0, y1, z, sx, sy, w, h, lit, seed = 1) => { const R = rng(seed*977 + x0|0); for(let y=y0+sy/2;y<y1-h/2;y+=sy) for(let x=x0+sx/2;x<x1-w/2+2;x+=sx) S.wins.push([x, y, z, w, h, R() < lit ? R() : -1]); };
@@ -282,5 +307,6 @@ const STAGE3D = (() => {
   // how far a line from (x, y, z) stays free, up to max
   function clear3(x, y, z, d, max){ if(!cur.ready || !cur.S.live) return max; const S = cur.S; S.solid ||= solids(S); for(let q=30;q<=max;q+=8) if(hit(x + d[0]*q, y + d[1]*q, z + d[2]*q, Math.min(13, 1 + q*0.09))) return q - 8; return max; }
   function show(v){ if(cur.S) for(const o of cur.S.g.children) if(!cur.meshes.includes(o)) o.visible = v; if(cur.skyMesh) cur.skyMesh.visible = v; }
-  return {init(c){ T = THREE; C = c; }, frame, clear:clear3, hit, show, F, cur, U};
+  const kit = {Builder, surface, lampy, many, building, trees, train, surfaces, sky, rng, col, U, NL, M, SUNU, box1, city(on){ CITY = on; }};
+  return {kit, init(c){ T = THREE; C = c; }, frame, clear:clear3, hit, show, F, cur, U};
 })();

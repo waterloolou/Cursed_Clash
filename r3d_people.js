@@ -3,7 +3,7 @@
 // surface, grows hair strand by strand, and poses the skeleton from the fight's state. One skinned mesh (one draw call) a person.
 const PEOPLE3D = (() => {
   let T, B = null, D = null, ready = null; const M = typeof PEOPLE_DATA!=='undefined' ? PEOPLE_DATA : null;
-  const U = {time:{value:0}};
+  const U = {time:{value:0}}, REAL = {on:false, wrap:null};   // REAL: photographic people for the 3D city instead of the drawn look
   function load(){   // inflate once
     if(ready) return ready; T = THREE;
     return ready = (async () => {
@@ -43,7 +43,7 @@ const PEOPLE3D = (() => {
   function build(rc){
     const n = B.n, P = Float32Array.from(D.pos, v => v/M.ps), J = Float32Array.from(D.joints, v => v/M.ps);
     const part0 = B.part, g = rc.g || 'm', sh = Object.assign({[g+'_avg']:1, [g+'_ideal']:0.6}, rc.shape);
-    if(!rc.skinKind){ const add = {eyeBig:1.15, noseN:0.8, noseW:-0.5, noseD:-0.35, noseL:-0.35, mouthW:-0.45, lipLo:-0.9, lipUp:-0.8, tri:0.45, jawN:0.35, [g+'_tall']:0.55, [g+'_thin']:rc.shape && rc.shape[g+'_big'] ? 0 : 0.38, cheekIn:0.35, chinP:0.15}; for(const k in add) sh[k] = (sh[k]||0) + add[k]; }   // anime face: large eyes, small nose and mouth, tapered jaw
+    if(!rc.skinKind && !REAL.on){ const add = {eyeBig:1.15, noseN:0.8, noseW:-0.5, noseD:-0.35, noseL:-0.35, mouthW:-0.45, lipLo:-0.9, lipUp:-0.8, tri:0.45, jawN:0.35, [g+'_tall']:0.55, [g+'_thin']:rc.shape && rc.shape[g+'_big'] ? 0 : 0.38, cheekIn:0.35, chinP:0.15}; for(const k in add) sh[k] = (sh[k]||0) + add[k]; }   // anime face: large eyes, small nose and mouth, tapered jaw
     const race = rc.race || [0.34, 0.33, 0.33]; ['ca','as','af'].forEach((r, i) => sh[g+'_'+r] = race[i]);
     for(const k in sh){ const w = sh[k], ix = D['t_'+k+'_i'], dd = D['t_'+k+'_d'], dj = D['t_'+k+'_j']; if(!ix){ console.warn('shape', k); continue; }
       for(let i=0;i<ix.length;i++) for(let c=0;c<3;c++) P[ix[i]*3+c] += dd[i*3+c]/M.ds*w; for(let i=0;i<J.length;i++) J[i] += dj[i]/M.ds*w; }
@@ -63,7 +63,7 @@ const PEOPLE3D = (() => {
     const hr = topY - eyeY;   // eye line to crown: the head's unit
     const HC = new T.Vector3(0, eyeY + hr*0.12, eyeL.z - hr*0.75);   // middle of the skull
     const hairline = (x, y, z) => { const a = Math.abs(Math.atan2(x, z - HC.z)); const h = a < 0.75 ? 0.6 - 0.1*(a/0.75)**2 : a < 1.25 ? 0.5 - 0.62*(a-0.75)/0.5 : -0.12 - 0.56*Math.min(1, (a-1.25)/1.1); return (y - eyeY)/hr - h; };
-    for(let i=0;i<n;i++) if((part0[i]===1) && !B.ear[i]){ const d = new T.Vector3(P[i*3], (P[i*3+1]-HC.y)*0.7, P[i*3+2]-HC.z).normalize(), k = 0.82; const x = N[i*3]*(1-k) + d.x*k, y = N[i*3+1]*(1-k) + d.y*k, z = N[i*3+2]*(1-k) + d.z*k, l = Math.hypot(x, y, z); NF[i*3] = x/l; NF[i*3+1] = y/l; NF[i*3+2] = z/l; }
+    for(let i=0;i<n;i++) if(!REAL.on && (part0[i]===1) && !B.ear[i]){ const d = new T.Vector3(P[i*3], (P[i*3+1]-HC.y)*0.7, P[i*3+2]-HC.z).normalize(), k = 0.82; const x = N[i*3]*(1-k) + d.x*k, y = N[i*3+1]*(1-k) + d.y*k, z = N[i*3+2]*(1-k) + d.z*k, l = Math.hypot(x, y, z); NF[i*3] = x/l; NF[i*3+1] = y/l; NF[i*3+2] = z/l; }
     // ── clothes: which vertices each garment covers, how far it stands off the skin ──
     const armT = B.arm, legT = B.leg, part = B.part, waist = jp('spine').y - 0.15, crotch = jp('ulegL').y - 0.55, neckY = jp('neck').y;
     const cover = new Uint8Array(n), layers = [];
@@ -163,13 +163,13 @@ const PEOPLE3D = (() => {
       for(let k=0;k<L-1;k++) for(const e of [0, 1]){ const a = st + k*3 + e; o.ix.push(a, a+3, a+4, a, a+4, a+1); } };
     ink = 0; const face = []; for(let i=0;i<n;i++) if(part[i]===1 && N[i*3+2] > 0.1 && P[i*3+2] > HC.z) face.push(i);
     const onFace = (x, y) => { let b = -1, bd = 1e9; for(const i of face){ const d = (P[i*3]-x)**2 + (P[i*3+1]-y)**2; if(d < bd){ bd = d; b = i; } } return b; };
-    if(!rc.noBrow){ const bc = rc.brow ? hex(rc.brow) : hairC.map(v => v*0.7), th = rc.browT||1; for(const s of [-1, 1]){ const pts = [], nr = []; for(let k=0;k<=8;k++){ const t = k/8, x = s*hr*(0.1 + 0.43*t), y = eyeY + hr*(0.225 + 0.075*Math.sin(t*2.3) - 0.03*t + (rc.browA ?? 0.05)*(t-0.3)), i = onFace(x, y); pts.push(new T.Vector3(x, y, P[i*3+2] + 0.03)); nr.push(new T.Vector3(s*0.15, 0.1, 1).normalize()); } strand(pts, nr, hr*0.034*th, bc, bc, false, 0.05); } }
-    if(!rc.noLash){ const m = {L:new Map(), R:new Map()}; for(const i of D.lash){ const x = P[i*3], y = P[i*3+1], sd = x > 0 ? 'L' : 'R', e = sd==='L' ? eyeL : eyeR; if(y < e.y + 0.02) continue; const k = Math.round((x-e.x)/hr*22), o2 = m[sd].get(k); if(o2===undefined || P[o2*3+1] > y) m[sd].set(k, i); }
+    if(!rc.noBrow){ const bc = rc.brow ? hex(rc.brow) : hairC.map(v => v*0.7), th = (rc.browT||1)*(REAL.on ? 0.62 : 1); for(const s of [-1, 1]){ const pts = [], nr = []; for(let k=0;k<=8;k++){ const t = k/8, x = s*hr*(0.1 + 0.43*t), y = eyeY + hr*(0.225 + 0.075*Math.sin(t*2.3) - 0.03*t + (rc.browA ?? 0.05)*(t-0.3)), i = onFace(x, y); pts.push(new T.Vector3(x, y, P[i*3+2] + 0.03)); nr.push(new T.Vector3(s*0.15, 0.1, 1).normalize()); } strand(pts, nr, hr*0.034*th, bc, bc, false, 0.05); } }
+    if(!rc.noLash && !REAL.on){ const m = {L:new Map(), R:new Map()}; for(const i of D.lash){ const x = P[i*3], y = P[i*3+1], sd = x > 0 ? 'L' : 'R', e = sd==='L' ? eyeL : eyeR; if(y < e.y + 0.02) continue; const k = Math.round((x-e.x)/hr*22), o2 = m[sd].get(k); if(o2===undefined || P[o2*3+1] > y) m[sd].set(k, i); }
       for(const sd of 'LR'){ const l = [...m[sd].entries()].sort((a, b) => a[0]-b[0]).map(e => e[1]); if(sd==='R') l.reverse(); if(l.length < 4) continue; const pts = l.map(i => new T.Vector3(P[i*3], P[i*3+1] + hr*0.012, P[i*3+2] + 0.02)), q = pts[pts.length-1]; pts.push(new T.Vector3(q.x + (sd==='L' ? 1 : -1)*hr*0.06, q.y + hr*0.035, q.z - hr*0.05)); pts.reverse(); strand(pts, pts.map(() => new T.Vector3(sd==='L' ? 0.2 : -0.2, 0.2, 1).normalize()), hr*0.026, [0.006,0.005,0.008], [0.006,0.005,0.008], false, 0.05); } }
     if(rc.hair && rc.hair.s!=='bald'){ const H = rc.hair, tipC = hex(H.tip||H.c), S = [];
       for(let f=0;f<D.quads.length;f+=4){ const q = [D.quads[f], D.quads[f+1], D.quads[f+2], D.quads[f+3]]; if(q.some(i => part[i]!==1 || B.ear[i])) continue; const c = [0,1,2].map(a => q.reduce((s, i) => s + P[i*3+a], 0)/4); if(hairline(c[0], c[1], c[2]) < 0 || (c[1] < eyeY + hr*0.12 && c[2] > HC.z - hr*0.45)) continue;
         const ax = P[q[2]*3]-P[q[0]*3], ay = P[q[2]*3+1]-P[q[0]*3+1], az = P[q[2]*3+2]-P[q[0]*3+2], bx = P[q[3]*3]-P[q[1]*3], by = P[q[3]*3+1]-P[q[1]*3+1], bz = P[q[3]*3+2]-P[q[1]*3+2]; S.push([q, Math.hypot(ay*bz-az*by, az*bx-ax*bz, ax*by-ay*bx), c]); }
-      let tot = 0; S.forEach(s => s[3] = tot += s[1]); ink = 0.42; const crew = H.s==='crew', N1 = Math.round((H.n||1500)*(crew ? 0.55 : H.s==='afro' ? 0.4 : 0.2)), LW = crew ? 1.5 : H.s==='afro' ? 2.2 : 4.6, tuft = Array.from({length:64}, () => [R()-0.5, R()-0.5, R()]), tail = new T.Vector3(0, eyeY + hr*(H.ty ?? 0.35), HC.z - hr*1.05);
+      let tot = 0; S.forEach(s => s[3] = tot += s[1]); ink = 0.42; const crew = H.s==='crew', N1 = Math.round((H.n||1500)*(crew ? 0.55 : H.s==='afro' ? 0.4 : REAL.on ? 0.62 : 0.2)), LW = crew ? 1.5 : H.s==='afro' ? 2.2 : REAL.on ? 1.9 : 4.6, tuft = Array.from({length:64}, () => [R()-0.5, R()-0.5, R()]), tail = new T.Vector3(0, eyeY + hr*(H.ty ?? 0.35), HC.z - hr*1.05);
       if(H.s==='wild' || H.s==='long') tail.y = eyeY;
       const st = {short:{l:0.42,g:1.1,up:0.35,w:1.1}, crew:{l:0.13,g:0,up:1,w:0.8}, spiky:{l:0.85,g:0.05,up:1.1,w:1.7}, back:{l:0.75,g:0.5,up:0.12,w:1.1,b:1}, long:{l:H.len||3.4,g:5,up:0.15,w:1.3}, bob:{l:1.6,g:4.2,up:0.15,w:1.3}, afro:{l:0.8,g:0,up:1,w:1.2,curl:1}, pony:{l:0.8,g:0,up:0.05,w:1,tail:1}, bun:{l:0.8,g:0,up:0.05,w:1,tail:1}, mohawk:{l:0.8,g:0,up:1.4,w:1.4}, wild:{l:2.3,g:2.6,up:0.3,w:1.7,b:1}, curtain:{l:1.05,g:3.2,up:0.35,w:1.2}}[H.s];
       for(let k=0;k<N1;k++){ const r = R()*tot; let a = 0, z = S.length-1; while(a < z){ const m = (a+z)>>1; if(S[m][3] < r) a = m+1; else z = m; } const q = S[a][0], u = R(), v = R(), w = [(1-u)*(1-v), u*(1-v), u*v, (1-u)*v];
@@ -202,11 +202,34 @@ const PEOPLE3D = (() => {
     const bones = M.bones.map(b => { const x = new T.Bone(); x.name = b; return x; }), jw = M.bones.map(b => jp(b));
     bones.forEach((b, i) => { const p = M.parent[i]; if(p >= 0){ bones[p].add(b); b.position.copy(jw[i]).sub(jw[p]); } else b.position.copy(jw[i]); });
     const mesh = new T.SkinnedMesh(geo, material()); mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new T.Skeleton(bones)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-    const line = new T.SkinnedMesh(geo, inkMat()); line.bind(mesh.skeleton, mesh.bindMatrix); line.frustumCulled = false; mesh.add(line);   // ink outline: the same body, inside out and slightly swollen
+    if(REAL.on){ mesh.material = realMat(); } else { const line = new T.SkinnedMesh(geo, inkMat()); line.bind(mesh.skeleton, mesh.bindMatrix); line.frustumCulled = false; mesh.add(line); }   // ink outline: the same body, inside out and slightly swollen
     const align = {}; for(const s of 'LR'){ for(const [a, b] of [['uarm','farm'],['farm','hand'],['uleg','lleg'],['lleg','foot']]){ const dr = jp(b+s).sub(jp(a+s)).normalize(); align[a+s] = new T.Quaternion().setFromUnitVectors(dr, new T.Vector3(...M.tdir[a+s]).normalize()); } align['hand'+s] = align['farm'+s]; }
     const tall = topY - minY, scale = 78/tall*Math.sqrt(tall/16.7)*(rc.size||1);
     return {mesh, bones, align, scale, hipY:jw[0].y - minY, minY, foot:jp('footL').y - minY, toe:jp('toeL').y - minY, tris:o.ix.length/3};
   }
+  // skin with light bleeding through it, woven cloth, grained leather, combed hair, wet eyes: all from the same vertex data
+  let _real; function realMat(){ if(_real) return _real; const m = new T.MeshStandardMaterial({vertexColors:true, side:T.DoubleSide, roughness:1, metalness:0});
+    const ex = s => { s.uniforms.uPT = U.time; s.vertexShader = 'attribute vec4 aMat; varying vec4 vM; varying vec3 vR, vRN; varying vec2 vE;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vM = aMat; vR = position; vRN = normal; vE = uv;');
+      s.fragmentShader = `varying vec4 vM; varying vec3 vR, vRN; varying vec2 vE; uniform float uPT; ${NOISE}
+        float fbm3(vec3 p){ return n3(p)*.5 + n3(p*2.1)*.3 + n3(p*4.4)*.2; }
+        float weave(vec2 p){ vec2 q = p*6.2832; float o = step(.5, fract((floor(p.x) + floor(p.y))*.5)); return mix(abs(sin(q.x*.5)), abs(sin(q.y*.5)), o); }
+        float surfH(int kd, vec3 r, vec2 w){ if(kd==0) return n3(r*52.)*.11 + n3(r*21.)*.07; if(kd==1) return weave(w*42.)*.055 + fbm3(r*vec3(1.3, .55, 1.3))*1.25 + n3(r*30.)*.05; if(kd==2) return n3(r*38.)*.13 + n3(r*13.)*.1 + fbm3(r*1.2)*.55; if(kd==3) return n3(r*vec3(5., 90., 5.))*.02 + fbm3(r*1.8)*.12; if(kd==4) return fbm3(r*2.4)*2.4 + n3(r*16.)*.3; if(kd==5) return n3(r*vec3(60., 1.2, 60.))*.35; if(kd==7){ vec2 s2 = vec2(w.x*7. + step(1., mod(w.y*7., 2.))*.5, w.y*7.); vec2 f = fract(s2) - .5; return (1. - dot(f, f)*2.6)*.5; } if(kd==8) return n3(r*vec3(7., 1., 7.))*4. + n3(r*20.)*.5; return 0.; }\n` + s.fragmentShader
+        .replace('#include <map_fragment>', `diffuseColor.rgb = min(diffuseColor.rgb, vec3(.8))*.72; int kd = int(vM.z + .5); vec3 an3 = abs(vRN); vec2 wv = an3.x > an3.z ? vR.zy : vR.xy; float lodP = clamp(1.4 - length(vViewPosition)/900., 0., 1.); bool eye = kd==6 && dot(vE, vE) > 0.; float eyeRough = .06, sss = 0.; vec3 glowC = vec3(0.);
+          if(kd==0){ float b = fbm3(vR*1.7), sp = smoothstep(.72, .8, n3(vR*13.)); diffuseColor.rgb *= mix(vec3(1.06,.93,.9), vec3(.95,1.02,1.03), b)*(.9 + .2*n3(vR*5.)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.72,.58,.5), sp*.22*lodP); sss = 1.; }
+          else if(kd==1){ diffuseColor.rgb *= .78 + .3*fbm3(vR*1.1) + (.16*weave(wv*42.) - .08)*lodP; }
+          else if(kd==2){ diffuseColor.rgb *= .75 + .4*fbm3(vR*1.9); }
+          else if(kd==4){ float ck = abs(n3(vR*1.5) - .5)*2.; diffuseColor.rgb *= .55 + .7*fbm3(vR*3.); if(vM.w > 0.) glowC = vec3(1.6,.34,.05)*vM.w*.55*(1. - smoothstep(.02, .1, ck))*(.8 + .2*sin(uPT*3. + vR.y)); }
+          else if(kd==5){ diffuseColor.rgb = diffuseColor.rgb*(.5 + .6*n3(vR*vec3(60., 1.2, 60.))); }
+          if(eye){ bool solid = vM.w > 9.; float g = solid ? vM.w - 10. : vM.w; float d = length(vE); vec3 al = diffuseColor.rgb; float an = atan(vE.y, vE.x); if(solid){ glowC = al*g*.6; } else { float fib = .55 + .6*n3(vec3(an*9., d*9., 1.)); vec3 ir = mix(vec3(dot(al, vec3(.33))), al, .7)*.55*fib*(.65 + .7*smoothstep(.05, -.35, vE.y)); ir *= 1. - .75*smoothstep(.36, .45, d); ir = mix(vec3(.004), ir, smoothstep(.155, .18, d)); vec3 w = vec3(.72,.68,.65)*(1. - .25*smoothstep(.5, .95, d)); w = mix(w, vec3(.6,.2,.16), .16*smoothstep(.62, .75, n3(vec3(vE*12., 3.)))); diffuseColor.rgb = mix(ir, w, smoothstep(.44, .49, d))*(1. - .5*smoothstep(.12, .42, vE.y)); glowC = al*g*.12*(1. - smoothstep(.4, .47, d)); } }
+          else if(kd!=4 && vM.w > 0.) glowC = diffuseColor.rgb*min(vM.w, 1.2)*.8;`)
+        .replace('#include <roughnessmap_fragment>', `float rn = fbm3(vR*4.); float roughnessFactor = eye ? .05 : kd==0 ? .46 + .16*rn - .1*smoothstep(.55, .75, fbm3(vR*.9)) : kd==1 ? (vM.x < .5 ? .42 : .88) : kd==2 ? .38 + .25*rn : kd==3 ? .2 + .26*rn : kd==5 ? .62 : kd==7 ? .26 : vM.x;`)
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kd==3 ? 1. : 0.;')
+        .replace('#include <normal_fragment_maps>', `if(!eye){ float h0 = surfH(kd, vR, wv); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(h0), dFdy(h0))*(kd==0 ? .07 : kd==1 ? .11 : kd==5 ? .1 : .09)*lodP; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt)*normal - sign(dt)*(dh.x*r1 + dh.y*r2)); }`)
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowC;')
+        .replace('#include <opaque_fragment>', `if(sss > 0. ){ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.); vec3 irr = reflectedLight.directDiffuse/max(diffuseColor.rgb, vec3(.02)); float l = dot(irr, vec3(.33)); outgoingLight += diffuseColor.rgb*vec3(1.,.28,.14)*(.12*l*(1. - nv) + .1*smoothstep(.0, .6, l)*smoothstep(1.6, .4, l)); }
+          if(kd==1){ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.); outgoingLight += diffuseColor.rgb*pow(1. - nv, 3.)*(reflectedLight.indirectDiffuse + reflectedLight.directDiffuse)*.3/max(diffuseColor.rgb, vec3(.03)); }   // fuzz on the edge of cloth
+          #include <opaque_fragment>`); };
+    if(REAL.wrap) REAL.wrap(m, Object.assign(ex, {key:'person'})); else { m.onBeforeCompile = ex; m.customProgramCacheKey = () => 'person'; } return _real = m; }
   let _rb; function roundBox(w, h, d){ const s = new T.Shape(), r = Math.min(w, h, d)*0.18, x = w/2-r, y = h/2-r; s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); const g = new T.ExtrudeGeometry(s, {depth:Math.max(0.001, d-2*r), bevelSize:r, bevelThickness:r, bevelSegments:3, curveSegments:1}); g.translate(0, 0, -(d-2*r)/2); return g; }
 
   // ═══ cel shading ═══ Two flat tones with a hard edge, a cool shadow colour, a thin rim light, drawn eyes, a hair shine band and
@@ -276,7 +299,7 @@ const PEOPLE3D = (() => {
       const W = this.W, cq = this.cur.q, get = n => cq[CB.indexOf(n)], al = this.align; const set = (n, q, a) => { W[BI[n]].copy(q); if(a) W[BI[n]].multiply(a); };
       for(const n of ['hips','spine','chest','head']) set(n, get(n)); W[BI.neck].copy(get('chest')).slerp(get('head'), 0.5);
       for(const s of 'LR'){ for(const n of ['uarm','farm','hand','uleg','lleg','foot','toe']) set(n+s, get(n+s), al[n+s]); }
-      for(const s of 'LR'){ const r = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1).applyQuaternion(W[BI.chest]), s==='L' ? -0.3 : 0.3); for(const n of ['uarm','farm','hand']) W[BI[n+s]].premultiply(r); }
+      if(!this.raw) for(const s of 'LR'){ const r = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1).applyQuaternion(W[BI.chest]), s==='L' ? -0.3 : 0.3); for(const n of ['uarm','farm','hand']) W[BI[n+s]].premultiply(r); }
       for(const [s, d, w, bend] of this.aims||[]){ const v = new T.Vector3(...d).normalize(), rest = new T.Vector3(...M.tdir['uarm'+s]), q = new T.Quaternion().setFromUnitVectors(rest, v); const e = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -bend); for(const n of ['uarm','farm','hand']){ const t = q.clone(); if(n!=='uarm' && bend) t.premultiply(e); t.multiply(al[n+s]); W[BI[n+s]].slerp(t, w); } } this.aims = null;
       for(const s of 'LR'){ // the collarbone follows a raised arm a little; fingers curl into a fist
         W[BI['clav'+s]].copy(W[BI.chest]).slerp(W[BI['uarm'+s]].clone().multiply(al['uarm'+s].clone().invert()), 0.18);
@@ -290,5 +313,5 @@ const PEOPLE3D = (() => {
     hand(s, out){ return out.setFromMatrixPosition(this.bones[BI['fingA'+s]].matrixWorld); }
     dispose(){ this.mesh.geometry.dispose(); this.mesh.skeleton.dispose(); }
   }
-  return {load, build, Person, K, U, get ok(){ return !!B; }, M};
+  return {load, build, Person, K, U, REAL, BI, CB, sample, pose, get ok(){ return !!B; }, M};
 })();
