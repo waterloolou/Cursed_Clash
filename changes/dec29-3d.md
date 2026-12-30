@@ -45,7 +45,6 @@ replay and online message, and fighters still move along one line. Only the pict
 ## Known limits
 - Todo's click-to-target uses the 2D camera, so it does not match the 3D picture.
 - In local 2-player, the camera follows player 1 and only player 1's keys are camera-relative.
-- Frame cost was measured only on software rendering here. On a real graphics card it has not been timed yet.
 
 ## How to revert
 - **Turn 3D off:** set the default mode to `'2d'` (`st.mode` in `R3D`), or choose VIEW: 2D.
@@ -103,3 +102,25 @@ The flat effects layer is gone. Every attack, hit, aura and domain in the 3D vie
   `SHOTS=dir node tests/fx3d.js` also saves pictures.
 
 **How to revert:** `git revert` the "3D effects" commit. The flat layer in `R3D.frame` comes back with it.
+
+# Dec 30 (later): Windows app, new camera, lighter 3D
+
+**Windows app** (`app/`). The same game in its own window (Electron), so the simulation, online play and saves stay the same code.
+- It asks Windows for the fast graphics card. Browsers on laptops usually pick the built-in one, and a web page can't change that.
+- It starts in 3rd person. F11 or Alt+Enter is full screen.
+- `sh app/build.sh OUT` builds the zip. `"Spirit Clash.exe" --bench` measures every stage into `%TEMP%\spirit-clash-speed.json`.
+
+**Camera** (in `R3D.frame`; collision in `STAGE3D.clear`)
+- Over the shoulder. It swings round the front when the fighters swap sides, instead of sliding through them.
+- It never enters a wall: it tries nine angles from the fighter's head, keeps the clearest, and comes closer if all are blocked.
+- 1st person turns the same way, and backs up when the opponent is on top of you.
+- The see-through "cutaway" walls are gone. Invulnerable fighters show a steady shield instead of blinking out.
+
+**Lighter**
+- The 3D canvas is shown directly behind the HUD canvas, with no copy between them.
+- 5 lamps + 3 moving lights (was 7 + 8), shadows every other frame, half-size bloom, 2x smoothing, shorter motion blur.
+- Scanned props are separate meshes, so what is off screen is skipped. Broken ground rebuilds only the kind of ground that changed.
+- Skies are capped below the bloom threshold, so looking at the sun no longer whites out the picture.
+
+**Test:** `tests/cam3d.js` runs bot fights on all 7 stages: camera not inside scenery, few cuts, not pinned close.
+**How to revert:** `git revert` the "Windows app" commit.

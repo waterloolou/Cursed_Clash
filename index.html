@@ -19,6 +19,7 @@ canvas {
   top:0; left:0;
   width:100vw; height:100vh;
 }
+#c { z-index:1; }
 #lobby { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:20;
   font-family:'Rajdhani',sans-serif; color:#d8d4cc; padding:16px; }
 #lobby[hidden] { display:none; }
@@ -1487,6 +1488,7 @@ var R3D_HIDE = false;   // true while the 2D effects pass runs: fighters are not
 const R3D = (() => {
   const st = {mode:'auto', ok:false, tried:false, why:'', on:false, dir:1, ms:0, res:1, slow:0, flip:false, keyMap:{}};
   try{ const s = JSON.parse(localStorage.getItem('cc_view')||'null'); if(s && ['auto','3p','fp','2d'].includes(s.mode)) st.mode = s.mode; }catch(e){}
+  if(st.mode==='auto' && /SpiritClashApp/.test(navigator.userAgent)) st.mode = '3p';   // the Windows app always has a real graphics card
   { let q = null; try{ q = new URLSearchParams(location.search).get('view'); }catch(e){} if(['auto','3p','fp','2d'].includes(q)) st.mode = q; }
   const DEPTH = 220;
   const FX = {shadows:true, lights:true, bloom:true, blur:true, haze:true, grade:true};   // one switch per technique (R3D.FX)   // how deep the ground is, front to back (world px)
@@ -1505,6 +1507,7 @@ const R3D = (() => {
     if(!st.tried) init();
     return st.ok ? (st.mode==='fp' ? 'fp' : '3p') : '';
   }
+  function place(){ if(R) R.domElement.style.display = st.on ? 'block' : 'none'; }
   function active(){ return inArena() && !!view(); }
   function me(){ return typeof NET!=='undefined' && NET.role==='guest' && !NET.spectator ? p2 : p1; }
 
@@ -1570,7 +1573,7 @@ const R3D = (() => {
   function showPerson(slot, p, dt, hide){   // false: draw the old way (body not loaded yet, or not a person right now)
     if(!p || !PEOPLE3D.ok) return false; if(TRANSFORMED.includes(p.state)) return false;
     const q = personFor(slot, p); q.used = true; const el = p.respawnT > 0 ? (p.respawnTot||RESPAWN_DELAY) - p.respawnT : 0;
-    q.root.visible = !hide && !(el >= DEATH_FADE) && !(p.tojiInvis && p.state!==S.DEAD && !tojiSeesSelf(p)) && !(p.iframes > 0 && p.state!==S.DEAD && (Math.floor(p.iframes/70) % 3===0));
+    q.root.visible = !hide && !(el >= DEATH_FADE) && !(p.tojiInvis && p.state!==S.DEAD && !tojiSeesSelf(p));   // no blinking while invulnerable: a steady shield shows it (FX3D)
     if(q.root.visible) posePerson(q, p, dt||16); return true;
   }
 
@@ -1647,7 +1650,7 @@ const R3D = (() => {
     try{
       T = THREE;
       R = new T.WebGLRenderer({antialias:false, alpha:false, powerPreference:'high-performance', preserveDrawingBuffer:false});
-      R.setPixelRatio(1); R.shadowMap.enabled = FX.shadows; R.shadowMap.type = T.PCFShadowMap; R.autoClear = true;
+      R.setPixelRatio(1); R.domElement.style.display = 'none'; canvas.before(R.domElement); st.R = R; R.shadowMap.enabled = FX.shadows; R.shadowMap.type = T.PCFShadowMap; R.autoClear = true;
       scene = new T.Scene();
       camera = new T.PerspectiveCamera(52, 16/9, 3, 9000);
       // bounced light: a soft room environment (reflections and fill on every PBR surface) plus sky/ground fill
@@ -1664,17 +1667,17 @@ const R3D = (() => {
       { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32,32,0,32,32,32);
         gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0,0,64,64);
         glowTex = new T.CanvasTexture(c); }
-      for(let i=0;i<8;i++){ const l = new T.PointLight(0xffffff, 0, 520, 1.4); scene.add(l); lightPool.push(l); }
+      for(let i=0;i<3;i++){ const l = new T.PointLight(0xffffff, 0, 520, 1.4); scene.add(l); lightPool.push(l); }
       // post: scene → motion blur → bloom → tone curve + grade (last) → screen
       const mk = () => new T.WebGLRenderTarget(4, 4, {type:T.HalfFloatType});
-      rtScene = mk(); rtScene.depthTexture = new T.DepthTexture(4, 4); rtScene.samples = 4; rtA = mk();
+      rtScene = mk(); rtScene.depthTexture = new T.DepthTexture(4, 4); rtScene.samples = 2; rtA = mk();
       fsCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
       mbMat = new T.ShaderMaterial({uniforms:{tCol:{value:null}, tDep:{value:null}, uInv:{value:new T.Matrix4()}, uPrev:{value:new T.Matrix4()}, uAmt:{value:0.5}}, vertexShader:VS,
         fragmentShader:`uniform sampler2D tCol, tDep; uniform mat4 uInv, uPrev; uniform float uAmt; varying vec2 vUv;
           void main(){ float d = texture2D(tDep, vUv).r; vec4 w = uInv*vec4(vUv*2.0-1.0, d*2.0-1.0, 1.0); w /= w.w;
-            vec4 p = uPrev*w; vec2 prev = p.xy/p.w*0.5+0.5; vec2 v = (vUv - prev)*uAmt; float l = length(v); if(l > 0.035) v *= 0.035/l;
-            vec3 c = vec3(0.0); for(int i=0;i<9;i++){ c += texture2D(tCol, vUv + v*(float(i)/8.0 - 0.5)).rgb; } gl_FragColor = vec4(c/9.0, 1.0); }`, depthTest:false, depthWrite:false});
+            vec4 p = uPrev*w; vec2 prev = p.xy/p.w*0.5+0.5; vec2 v = (vUv - prev)*uAmt; float l = length(v); if(l > 0.014) v *= 0.014/l;
+            vec3 c = vec3(0.0); for(int i=0;i<5;i++){ c += texture2D(tCol, vUv + v*(float(i)/4.0 - 0.5)).rgb; } gl_FragColor = vec4(c/5.0, 1.0); }`, depthTest:false, depthWrite:false});
       finMat = new T.ShaderMaterial({uniforms:{tCol:{value:null}, lut0:{value:null}, lut1:{value:null}, uMix:{value:1}, uVig:{value:0.3}, uExp:{value:1}}, vertexShader:VS,
         fragmentShader:`uniform sampler2D tCol, lut0, lut1; uniform float uMix, uVig, uExp; varying vec2 vUv;
           vec3 lut(sampler2D t, vec3 c){ c = clamp(c, 0.0, 1.0); float b = c.b*31.0, b0 = floor(b), b1 = min(b0+1.0, 31.0); vec2 a = vec2(c.r*31.0+0.5, c.g*31.0+0.5);
@@ -1711,11 +1714,11 @@ const R3D = (() => {
     // slow computer: draw the 3D picture smaller and stretch it, before the game would have to fall back to 2D
     if(st.last){ const g = t0 - st.last; if(g < 400) st.gap = (st.gap||16)*0.95 + g*0.05; if(st.gap > 23 && ++st.slow > 35 && st.res > 0.5){ st.res = Math.max(0.5, st.res*0.84); st.slow = 0; st.gap = 16; } else if(st.gap <= 23) st.slow = 0; } st.last = t0;
     const w = Math.max(16, Math.round(fw*st.res)), h = Math.max(16, Math.round(fh*st.res));
-    if(R.domElement.width!==w || R.domElement.height!==h){ R.setSize(w, h, false); rtScene.setSize(w, h); rtA.setSize(w, h); bloom.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+    if(R.domElement.width!==w || R.domElement.height!==h){ R.setSize(w, h, false); rtScene.setSize(w, h); rtA.setSize(w, h); bloom.setSize(w >> 1, h >> 1); camera.aspect = w/h; camera.updateProjectionMatrix(); }
     stageBG();
     if(terDirty) rebuildTerrainCanvas();
     // the realistic stage; until it has loaded (or if its files are missing) the painted one is shown
-    const sg = STAGE3D.frame(mapIdx, camPos.tx, camPos.ok ? camPos.y - 80 : H - me().y, camera.position, cut.a.value, v==='fp' ? 30 : 95, dt||16), D3 = FX3D.domain(H), dom = !!D3; STAGE3D.show(!!sg && !dom); st.stage = !!sg;
+    const sg = STAGE3D.frame(mapIdx, camPos.tx, H - me().y, camera.position, dt||16), D3 = FX3D.domain(H), dom = !!D3; STAGE3D.show(!!sg && !dom); st.stage = !!sg;
     if(!sg){ const k = terMap + ':' + _terVer; if(k!==terKey && (performance.now() - terT > 220 || !terMesh || terKey.split(':')[0]!==String(terMap))){ terKey = k; terT = performance.now(); buildTerrain(); } }
     // ── fighters ──
     const M = me(), O = M===p1 ? p2 : p1;
@@ -1731,14 +1734,23 @@ const R3D = (() => {
     const a = sideOf(M||p1), b = sideOf(O||p2);
     if(Math.abs(b.x - a.x) > 26) st.dir = b.x >= a.x ? 1 : -1;
     st.flip = st.dir < 0;
-    const k = camPos.ok ? 1 - Math.exp(-(dt||16)/110) : 1;
-    let px, py, pz, tx, ty;
-    if(v==='fp'){ const p = M||p1; px = a.x + st.dir*6; py = H - ((p.state===S.RAGD||p.state===S.SLAM||p.state===S.DEAD ? p.rdY : p.y) + 9); pz = 0; tx = b.x; ty = H - b.y + 6; camera.fov = 78; }
-    else { px = a.x - st.dir*190; py = H - a.y + 115; pz = 250; tx = (a.x*0.45 + b.x*0.55); ty = H - (a.y*0.6 + b.y*0.4) + 20; camera.fov = 52; }
-    if(sg){ const [up, dn] = STAGE3D.room(a.x, H - a.y); py = Math.max(dn + 26, Math.min(py, up - 18)); }
-    if(camPos.ok && Math.hypot(px - camPos.x, py - camPos.y) > 900) camPos.ok = false;
-    camPos.x += (px - camPos.x)*k; camPos.y += (py - camPos.y)*k; camPos.z += (pz - camPos.z)*k; camPos.tx += (tx - camPos.tx)*k; camPos.ty += (ty - camPos.ty)*k; camPos.ok = true;
-    camera.position.set(camPos.x + sx*0.8, camPos.y - sy*0.8, camPos.z); camera.lookAt(camPos.tx, camPos.ty, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    // 3rd person: over the shoulder. The camera swings round the front when the fighters swap sides, and never goes through a wall:
+    // from the fighter's head it looks for a clear line at a few angles, and comes closer when all are blocked.
+    const D = Math.max(0, dt||16), ease = (c, to, ms) => c + (to - c)*(1 - Math.exp(-D/ms)), hx = a.x, hy = H - a.y + 22, gap = Math.abs(b.x - a.x);
+    if(!camPos.ok || Math.hypot(hx - camPos.hx, hy - camPos.hy) > 700 || camPos.v!==v){ Object.assign(camPos, {v, hx, hy, yaw:st.dir > 0 ? 0 : Math.PI, side:0.5, up:0.26, r:v==='fp' ? 0 : 200, pick:0, ay:0}); camPos.ok = true; }
+    camPos.hx = ease(camPos.hx, hx, 45); camPos.hy = ease(camPos.hy, hy, 90); camPos.yaw = ease(camPos.yaw, st.dir > 0 ? 0 : Math.PI, 190);
+    if(v==='fp'){ const c = Math.cos(camPos.yaw), sn = Math.sin(camPos.yaw), back = Math.max(0, 44 - gap); camera.fov = 78; camPos.ay = ease(camPos.ay, Math.atan2((H - b.y + 6) - (camPos.hy + 6), Math.max(90, gap)), 120);
+      camera.position.set(camPos.hx + c*(6 - back), camPos.hy + 6 - sy*0.4, 0); camera.lookAt(camera.position.x + c*100, camera.position.y + Math.tan(Math.max(-0.7, Math.min(0.7, camPos.ay)))*100, sn*100 + 0.001); }
+    else { const want = 205 + Math.min(110, Math.max(0, gap - 220)*0.22), OPT = [[0.5, 0.26], [0.5, 0.08], [0.85, 0.2], [1.15, 0.1], [0.3, 0.4], [1.5, 0.12], [1.5, 0.5], [0.5, 0.85], [1.3, 1]], dir = (yaw, sd, up) => { const an = Math.PI - yaw + (yaw < Math.PI/2 ? -sd : sd), cu = Math.cos(up); return [Math.cos(an)*cu, Math.sin(up), Math.abs(Math.sin(an))*cu]; };
+      const yaw0 = st.dir > 0 ? 0 : Math.PI, clear = o => STAGE3D.clear(camPos.hx, camPos.hy, 0, dir(yaw0, o[0], o[1]), want), sc = OPT.map((o, i) => dom || !sg ? (i ? 0 : 1) : clear(o)/want - [0, 0.05, 0.1, 0.18, 0.16, 0.25, 0.3, 0.32, 0.36][i]); let best = 0; sc.forEach((q, i) => { if(q > sc[best]) best = i; }); if(sc[best] > sc[camPos.pick] + 0.12 || sc[camPos.pick] < 0.35) camPos.pick = best;
+      const o = OPT[camPos.pick]; camPos.side = ease(camPos.side, o[0], 240); camPos.up = ease(camPos.up, o[1], 240);
+      const y = camPos.yaw/Math.PI, w3 = y*y*(3 - 2*y), an = (Math.PI - camPos.side)*(1 - w3) + camPos.side*w3, cu = Math.cos(camPos.up), d3 = [Math.cos(an)*cu, Math.sin(camPos.up), Math.sin(an)*cu], free = dom || !sg ? want : STAGE3D.clear(camPos.hx, camPos.hy, 0, d3, want); camPos.r = Math.min(ease(camPos.r, Math.max(46, free), free < camPos.r ? 40 : 320), Math.max(46, free) + 8);
+      // look between the two fighters, but never so far that your own fighter leaves the picture
+      const lim = (q, m) => Math.max(-m, Math.min(m, q)); camPos.tx = ease(camPos.ok2 ? camPos.tx : hx, camPos.hx + lim((b.x - hx)*0.55, 190), 130); camPos.ty = ease(camPos.ok2 ? camPos.ty : hy, camPos.hy + 6 + lim((a.y - b.y)*0.45, 90), 150); camPos.ok2 = true;
+      camPos.x = camPos.hx + d3[0]*camPos.r; camPos.y = camPos.hy + d3[1]*camPos.r; camPos.z = d3[2]*camPos.r; camera.fov = 56;
+      camera.position.set(camPos.x + sx*0.35, camPos.y - sy*0.35, camPos.z); camera.lookAt(camPos.tx, camPos.ty, 0); }
+    if(v==='fp'){ camPos.tx = camPos.hx + Math.cos(camPos.yaw)*200; camPos.ty = camPos.hy; }
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     cut.cam.value.copy(camera.position); cut.a.value.set(a.x, H - a.y, 0); cut.b.value.set(b.x, H - b.y, 0); cut.rad.value = v==='fp' ? 40 : 85;
     // ── lights: the stage's key light follows the action (tight shadow box), moving lights from what is flying ──
     const SG = PFX.STAGE[mapIdx] || PFX.STAGE[0], kd = SG.key;
@@ -1769,22 +1781,24 @@ const R3D = (() => {
     else if(gk!==lutTo){ setLut(lut0, lutTo); lutKey = lutTo; setLut(lut1, gk); lutTo = gk; lutMix = 0; }
     if(lutMix < 1) lutMix = Math.min(1, lutMix + (dt||16)/450);
     // ── render: scene → motion blur → bloom → curve + grade → canvas ──
+    R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (st.fr = (st.fr||0) + 1) % 2===0 || st.fr < 4;   // shadows every other frame: they were half the geometry
     R.setRenderTarget(rtScene); R.render(scene, camera);
     const vp = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     mbMat.uniforms.tCol.value = rtScene.texture; mbMat.uniforms.tDep.value = rtScene.depthTexture;
     mbMat.uniforms.uAmt.value = FX.blur ? 0.5 : 0; mbMat.uniforms.uInv.value.copy(vp).invert(); mbMat.uniforms.uPrev.value.copy(prevVP || vp); prevVP = vp;
     pass(mbMat, rtA);
-    bloom.strength = sg ? 0.3 : 0.55; bloom.threshold = sg ? 1.02 : 0.85;
+    bloom.strength = sg ? 0.22 : 0.45; bloom.threshold = sg ? 1.02 : 0.85;
     if(FX.bloom) bloom.render(R, null, rtA, dt/1000, false);
     finMat.uniforms.tCol.value = rtA.texture; finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1; finMat.uniforms.uMix.value = lutMix; finMat.uniforms.uVig.value = activeDomain ? 0.45 : 0.3;
     pass(finMat, null);
     ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(R.domElement, Math.round(f.ox), Math.round(f.oy), fw, fh); ctx.restore();
+ctx.clearRect(Math.round(f.ox), Math.round(f.oy), fw, fh); ctx.restore();   // the 3D canvas sits right behind this one: no copy
+    { const e = R.domElement.style, q = [f.ox/canvas.width, f.oy/canvas.height, fw/canvas.width, fh/canvas.height].map(v => (v*100).toFixed(3)), key2 = q.join(); if(key2!==st.box){ st.box = key2; e.left = q[0] + 'vw'; e.top = q[1] + 'vh'; e.width = q[2] + 'vw'; e.height = q[3] + 'vh'; } }
     try{ FX3D.overlay(f); }catch(e){ loopErr('3d labels', e); }
     st.on = true; st.ms += (performance.now() - t0 - st.ms)*0.05;
     return true;
   }
-  return {FX, frame, active, view, mapKey, setMode, get mode(){ return st.mode; }, get on(){ return st.on; }, get state(){ return st; }};
+  return {FX, frame, place, active, view, mapKey, setMode, get mode(){ return st.mode; }, get on(){ return st.on; }, get state(){ return st; }};
 })();
 
 try{ const st = JSON.parse(localStorage.getItem('cc_gfx')||'null');
@@ -24371,6 +24385,7 @@ function loopFrame(ts){
     if(phase==='home'){ try{ drawHomeSky(canvas.width, canvas.height); }catch(e){} }
     else if(f.ox > 0.5 || f.oy > 0.5){ ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     ctx.translate(f.ox, f.oy); ctx.scale(f.s, f.s); ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip(); }
+  R3D.state.on = false;
   if(inArena()){
     updateCamera(dt);
     let _3d = false; try{ _3d = R3D.active() && R3D.frame(dt, sx, sy); }catch(e){ loopErr('3d', e); _3d = false; }   // Dec 29: the 3D view draws the whole world
@@ -24411,6 +24426,7 @@ function loopFrame(ts){
       ctx.restore();
     });
   }
+  R3D.place();
   withView(() => { readableText(true); try{ drawToasts(dt); }catch(e){} try{ drawMeter(); }catch(e){} readableText(false); });
   ctx.restore();
 }

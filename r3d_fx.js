@@ -150,7 +150,7 @@ const FX3D = (() => {
       if(p._aura3 > 0.03){ I.orb.add(x, y + 12, 0, 34, 66, 34, 3, p._aura3, p.playerNum||0, 1.5, c, WHITE); I.orb.add(x, y + 4, 0, 46, 82, 46, 3, p._aura3*0.6, 9, 1, c, c); ringXZ(x, y - PH/2 + 2, 0, 34 + Math.sin(t*6)*3, 1.2, c, p._aura3); }
       if(p.state===S.BLOCK) I.orb.add(x + f*8, y + 2, 0, 38, 54, 38, 4, 0.75 + 0.25*Math.sin(t*14), 0, 0.8, c);
       if(p.state===S.ATCK && p.atkPhase >= 1){ const k = p.atkPhase===1 ? 1 : Math.max(0, 1 - p.atkTimer/ATK_REC*1.5), big = p._wasFinisher ? 1.5 : 1; if(k > 0.02) slash(u => { const a = -1.3 + u*2.3; return [x + f*(14 + Math.cos(a)*34*big), y + 14 + Math.sin(a)*12*big, -Math.sin(a)*34*big]; }, 1.7*big, c, k*0.75); }
-      if(p.iframes > 0 && !p.respawnT && p.iframes > 900) I.orb.add(x, y, 0, 36, 56, 36, 1, 0.5, 0, 0.7, c); } }
+      if(p.iframes > 120) I.orb.add(x, y, 0, 36, 56, 36, 1, Math.min(0.5, p.iframes/1200), 0, 0.7, c); } }
 
   // ═══ domains: a whole new world around the fight ═══ [sky, floor, light colour, shade colour, fog]
   const DOM = {shrine:[0, 0, '#ffd8d0', '#7a2a34', [0x1a0305, 500, 4200]], void:[1, 1, '#dfe8ff', '#5a62b0', [0x02030c, 2500, 9000]], love:[2, 2, '#ffe4f2', '#8a4a80', [0x2a0c22, 700, 4600]], court:[3, 3, '#fff0d0', '#6a5040', [0x0c0805, 500, 3000]], womb:[4, 4, '#ffd4dc', '#6a2a50', [0x18061a, 400, 2800]], volcano:[5, 5, '#ffe0b8', '#8a3018', [0x2a0a04, 500, 4200]], ocean:[6, 6, '#ffffff', '#7a9ac8', [0x9fd4ea, 1800, 8000]], moon:[7, 7, '#ffffff', '#5a5c70', [0x050508, 3000, 9000]], soul:[8, 8, '#e4f4ea', '#4a6a60', [0x141c1c, 350, 2400]], gamble:[9, 9, '#fff2e0', '#6a3aa0', [0x180628, 900, 5000]]};

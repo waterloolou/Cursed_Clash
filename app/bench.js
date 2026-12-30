@@ -1,0 +1,5 @@
+(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), out = {gpu:x && g.getParameter(x.UNMASKED_RENDERER_WEBGL), stages:[]};
+  for(let m=0;m<7;m++){ window.__liveFight('gojo', 'sukuna', {map:m, cpu:true, bots:true, lives:9}); for(let i=0;i<200 && !(PEOPLE3D.ok && STAGE3D.cur.map===m && STAGE3D.cur.ready);i++) await wait(100); await wait(1500);
+    const f = await new Promise(ok => { const a = [], t0 = performance.now(); let l = 0, dom = false; const step = t => { if(l) a.push(t - l); l = t; if(!dom && t - t0 > 4000){ dom = true; try{ startDomain(p1); }catch(e){} } t - t0 > 8000 ? ok(a) : requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    const s = [...f].sort((p, q) => p - q), sum = f.reduce((p, q) => p + q, 0); out.stages.push({m, fps:+(1000*f.length/sum).toFixed(1), low1:+(1000/s[Math.floor(s.length*0.99)]).toFixed(1), worstMs:+s[s.length-1].toFixed(1), cpuMs:+R3D.state.ms.toFixed(1), res:R3D.state.res, on:R3D.on, size:[canvas.width, canvas.height]}); }
+  return out; })()
