@@ -1041,6 +1041,7 @@ canvas {
 <script src="people3d.js"></script>
 <script src="r3d_people.js"></script>
 <script src="r3d_cast.js"></script>
+<script src="r3d_stage.js"></script>
 <script src="portraits.js"></script>
 <script>
 'use strict';
@@ -1383,8 +1384,8 @@ var SUBDIV = { iters:2 };
 function subdivOn(){ return !GFX.low; }
 function _sdSolidG(c, r){ if(c < 0 || c >= T_COLS || r < 0 || r >= T_ROWS) return 0; const v = terCur[r*T_COLS + c]; return v && v!==MAT_DOOR && v!==MAT_ROOT ? 1 : 0; }
 // boundary loops/chains of the solid cells inside [c0,c1)×[r0,r1), as point lists in world pixels (solid on the left of travel)
-function _sdTrace(c0, r0, c1, r1){
-  const _sdSolid = (c, r) => c >= c0 && c < c1 && r >= r0 && r < r1 && _sdSolidG(c, r);
+function _sdTrace(c0, r0, c1, r1, solid = _sdSolidG){
+  const _sdSolid = (c, r) => c >= c0 && c < c1 && r >= r0 && r < r1 && solid(c, r);
   const edges = new Map(), key = (x, y) => x*100003 + y;
   const addE = (ax, ay, bx, by) => { const k = key(ax, ay); let l = edges.get(k); if(!l){ l = []; edges.set(k, l); } l.push([ax, ay, bx, by]); };
   for(let r=r0; r<r1; r++) for(let c=c0; c<c1; c++){
@@ -1483,7 +1484,7 @@ function subLimb(c, x0, y0, x1, y1, x2, y2){
 // ═══════════════════════════════════════════════════════════════════
 var R3D_HIDE = false;   // true while the 2D effects pass runs: fighters are not drawn there (they are 3D models)
 const R3D = (() => {
-  const st = {mode:'auto', ok:false, tried:false, why:'', on:false, dir:1, ms:0, flip:false, keyMap:{}};
+  const st = {mode:'auto', ok:false, tried:false, why:'', on:false, dir:1, ms:0, res:1, slow:0, flip:false, keyMap:{}};
   try{ const s = JSON.parse(localStorage.getItem('cc_view')||'null'); if(s && ['auto','3p','fp','2d'].includes(s.mode)) st.mode = s.mode; }catch(e){}
   { let q = null; try{ q = new URLSearchParams(location.search).get('view'); }catch(e){} if(['auto','3p','fp','2d'].includes(q)) st.mode = q; }
   const DEPTH = 220;
@@ -1492,7 +1493,7 @@ const R3D = (() => {
   let terMesh = null, terKey = '', terT = 0, terTex = null, pbrTex = null, bumpTex = null, bgMesh = null, bgKey = '', bgTex = null, skyCol = null;
   let fxCv, fxG, fxTex, fxMesh, domTex = null, domSrc = null;
   let figO, figA, imgPool = [], glowPool = [], lightPool = [];
-  let prevVP = null, lutKey = '', lutTo = '', lutMix = 1, lut0, lut1;
+  let roomEnv = null, prevVP = null, lutKey = '', lutTo = '', lutMix = 1, lut0, lut1;
   const camPos = {x:0, y:0, z:0, tx:0, ty:0, ok:false};
   let cut = null;
 
@@ -1794,7 +1795,7 @@ const R3D = (() => {
     try{
       T = THREE;
       R = new T.WebGLRenderer({antialias:false, alpha:false, powerPreference:'high-performance', preserveDrawingBuffer:false});
-      R.setPixelRatio(1); R.shadowMap.enabled = FX.shadows; R.shadowMap.type = T.PCFSoftShadowMap; R.autoClear = true;
+      R.setPixelRatio(1); R.shadowMap.enabled = FX.shadows; R.shadowMap.type = T.PCFShadowMap; R.autoClear = true;
       scene = new T.Scene();
       camera = new T.PerspectiveCamera(52, 16/9, 3, 9000);
       // bounced light: a soft room environment (reflections and fill on every PBR surface) plus sky/ground fill
@@ -1847,11 +1848,14 @@ const R3D = (() => {
       const lt = () => { const t = new T.DataTexture(new Uint8Array(1024*32*4), 1024, 32, T.RGBAFormat); t.magFilter = t.minFilter = T.LinearFilter; return t; };
       lut0 = lt(); lut1 = lt(); finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1;
       if(typeof PEOPLE3D!=='undefined' && PEOPLE3D.M) PEOPLE3D.load();
+      STAGE3D.init({R, scene, glow:glowTex, W:() => W, H:() => H}); roomEnv = scene.environment;
       st.ok = true; return true;
     }catch(e){ st.why = String(e && e.message || e).slice(0, 200); console.warn('[Spirit Clash] 3D view off:', st.why); st.ok = false; return false; }
   }
   const IDENT = {temp:0, sat:1, con:1, lift:[0,0,0], gamma:[1,1,1], gain:[1,1,1], sh:[0,0,0], hi:[0,0,0]};
-  function setLut(t, k){ t.image.data.set(PFX.makeLut(k==='off' ? IDENT : PFX.GRADES[k] || PFX.GRADES.neutral)); t.needsUpdate = true; }
+  // stage grades were made for the painted art; photographed surfaces need less than half as much
+  const soft = k => { const G = PFX.GRADES[k] || PFX.GRADES.neutral; if(!PFX.STAGE.some(s => s.grade===k)) return G; const m = (a, b) => Array.isArray(a) ? a.map((v, i) => v + (b[i]-v)*0.42) : a + (b-a)*0.42; return Object.fromEntries(Object.keys(IDENT).map(q => [q, m(IDENT[q], G[q])])); };
+  function setLut(t, k){ t.image.data.set(PFX.makeLut(k==='off' ? IDENT : soft(k))); t.needsUpdate = true; }
   const fsScene = () => { const s = new T.Scene(); s.add(fsq); return s; };
   let _fs = null;
   function pass(mat, target){ fsq.material = mat; R.setRenderTarget(target); R.render(_fs || (_fs = fsScene()), fsCam); }
@@ -1859,11 +1863,16 @@ const R3D = (() => {
   // ═══ one frame ═══
   function frame(dt, sx, sy){
     const t0 = performance.now(), v = view(); st.on = false; if(!v) return false;
-    const f = viewFit(canvas.width, canvas.height), w = Math.max(16, Math.round(VW*f.s)), h = Math.max(16, Math.round(VH*f.s));
+    const f = viewFit(canvas.width, canvas.height), fw = Math.max(16, Math.round(VW*f.s)), fh = Math.max(16, Math.round(VH*f.s));
+    // slow computer: draw the 3D picture smaller and stretch it, before the game would have to fall back to 2D
+    if(st.last){ const g = t0 - st.last; if(g < 400) st.gap = (st.gap||16)*0.95 + g*0.05; if(st.gap > 23 && ++st.slow > 35 && st.res > 0.5){ st.res = Math.max(0.5, st.res*0.84); st.slow = 0; st.gap = 16; } else if(st.gap <= 23) st.slow = 0; } st.last = t0;
+    const w = Math.max(16, Math.round(fw*st.res)), h = Math.max(16, Math.round(fh*st.res));
     if(R.domElement.width!==w || R.domElement.height!==h){ R.setSize(w, h, false); rtScene.setSize(w, h); rtA.setSize(w, h); bloom.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
     stageBG();
     if(terDirty) rebuildTerrainCanvas();
-    { const k = terMap + ':' + _terVer; if(k!==terKey && (performance.now() - terT > 220 || !terMesh || terKey.split(':')[0]!==String(terMap))){ terKey = k; terT = performance.now(); buildTerrain(); } }
+    // the realistic stage; until it has loaded (or if its files are missing) the painted one is shown
+    const sg = STAGE3D.frame(mapIdx, camPos.tx, camPos.ok ? camPos.y - 80 : H - me().y, camera.position, cut.a.value, v==='fp' ? 30 : 95, dt||16), dom = !!(activeDomain && _domLayer); STAGE3D.show(!!sg && !dom); st.stage = !!sg;
+    if(!sg){ const k = terMap + ':' + _terVer; if(k!==terKey && (performance.now() - terT > 220 || !terMesh || terKey.split(':')[0]!==String(terMap))){ terKey = k; terT = performance.now(); buildTerrain(); } }
     // ── the 2D effects pass, on the view around the fight ──
     if(fxCv.width!==VW || fxCv.height!==VH){ fxCv.width = VW; fxCv.height = VH; }
     fxG.setTransform(1,0,0,1,0,0); fxG.globalAlpha = 1; fxG.globalCompositeOperation = 'source-over'; fxG.clearRect(0, 0, VW, VH);
@@ -1887,8 +1896,9 @@ const R3D = (() => {
     if(activeDomain && _domLayer){
       if(domSrc!==_domLayer){ if(domTex) domTex.dispose(); domSrc = _domLayer; domTex = new T.CanvasTexture(_domLayer); domTex.colorSpace = T.SRGBColorSpace; }
       domTex.needsUpdate = true; scene.background = domTex; scene.fog = null; bgMesh.visible = false; if(terMesh) terMesh.visible = false;   // like 2D: the domain replaces the stage
+    } else if(sg){ scene.background = null; bgMesh.visible = false; if(terMesh) terMesh.visible = false; if(sg.fog && FX.haze){ if(!scene.fog) scene.fog = new T.Fog(0, 1, 2); scene.fog.color.set(sg.fog[0]); scene.fog.near = sg.fog[1]; scene.fog.far = sg.fog[2]; } else scene.fog = null;
     } else { scene.background = skyCol; bgMesh.visible = true; if(terMesh) terMesh.visible = true;
-      if(FX.haze){ if(!scene.fog) scene.fog = new T.Fog(skyCol, 900, 3400); scene.fog.color.copy(skyCol); } else scene.fog = null; }
+      if(FX.haze){ if(!scene.fog) scene.fog = new T.Fog(skyCol, 900, 3400); scene.fog.color.copy(skyCol); scene.fog.near = 900; scene.fog.far = 3400; } else scene.fog = null; }
     // ── camera ──
     const a = sideOf(M||p1), b = sideOf(O||p2);
     if(Math.abs(b.x - a.x) > 26) st.dir = b.x >= a.x ? 1 : -1;
@@ -1897,6 +1907,8 @@ const R3D = (() => {
     let px, py, pz, tx, ty;
     if(v==='fp'){ const p = M||p1; px = a.x + st.dir*6; py = H - ((p.state===S.RAGD||p.state===S.SLAM||p.state===S.DEAD ? p.rdY : p.y) + 9); pz = 0; tx = b.x; ty = H - b.y + 6; camera.fov = 78; }
     else { px = a.x - st.dir*190; py = H - a.y + 115; pz = 250; tx = (a.x*0.45 + b.x*0.55); ty = H - (a.y*0.6 + b.y*0.4) + 20; camera.fov = 52; }
+    if(sg){ const [up, dn] = STAGE3D.room(a.x, H - a.y); py = Math.max(dn + 26, Math.min(py, up - 18)); }
+    if(camPos.ok && Math.hypot(px - camPos.x, py - camPos.y) > 900) camPos.ok = false;
     camPos.x += (px - camPos.x)*k; camPos.y += (py - camPos.y)*k; camPos.z += (pz - camPos.z)*k; camPos.tx += (tx - camPos.tx)*k; camPos.ty += (ty - camPos.ty)*k; camPos.ok = true;
     camera.position.set(camPos.x + sx*0.8, camPos.y - sy*0.8, camPos.z); camera.lookAt(camPos.tx, camPos.ty, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     cut.cam.value.copy(camera.position); cut.a.value.set(a.x, H - a.y, 0); cut.b.value.set(b.x, H - b.y, 0); cut.rad.value = v==='fp' ? 40 : 85;
@@ -1904,8 +1916,9 @@ const R3D = (() => {
     const SG = PFX.STAGE[mapIdx] || PFX.STAGE[0], kd = SG.key;
     key.intensity = SG.ki*2.4*(activeDomain ? 0.6 : 1);
     key.target.position.set(camPos.tx, camPos.ty, 0); key.position.set(camPos.tx + kd[0]*1400, camPos.ty - kd[1]*1400, kd[2]*1400);
-    hemi.intensity = activeDomain ? 0.8 : 1.1;
-    if(PEOPLE3D.U.lit.value){ const u = PEOPLE3D.U, w = new T.Color(1, 1, 1); u.time.value = performance.now()/1000; u.key.value = Math.max(0.01, key.intensity); u.lit.value.copy(key.color).lerp(w, 0.6).multiplyScalar(0.92); u.shade.value.copy(hemi.groundColor).lerp(new T.Color(0.58, 0.52, 0.76), 0.8); u.rim.value.copy(hemi.color).lerp(w, 0.4); }
+    hemi.intensity = activeDomain ? 0.8 : 1.1; key.color.set(SG.kc); scene.environment = roomEnv; scene.environmentIntensity = 0.35;
+    if(sg && !dom){ const q = sg.key; key.color.set(q.c); key.intensity = q.k; key.position.set(camPos.tx + q.d[0]*1400, camPos.ty - q.d[1]*1400, q.d[2]*1400); hemi.intensity = 0.12; scene.environment = sg.envMap; scene.environmentIntensity = sg.amb; }
+    if(PEOPLE3D.U.lit.value){ const u = PEOPLE3D.U, w = new T.Color(1, 1, 1); u.time.value = performance.now()/1000; u.key.value = Math.max(0.01, key.intensity); u.lit.value.copy(key.color).lerp(w, 0.6).multiplyScalar(0.92); u.shade.value.copy(hemi.groundColor).lerp(new T.Color(0.58, 0.52, 0.76), 0.8); u.rim.value.copy(hemi.color).lerp(w, 0.4); if(sg && !dom){ u.lit.value.set(sg.lit).multiplyScalar(0.95); u.shade.value.set(sg.shade); } }
     const Ls = [];
     for(const s of (typeof olShots!=='undefined' ? olShots : [])){ if(!s || !s.col || s.x < -100 || s.kind==='regwall' || (s.delay && s.t < s.delay)) continue; Ls.push([s.x, s.y, s.col, 1, 10 + (s.r||8)*1.6]); }
     if(typeof explosions!=='undefined') for(const e of explosions) Ls.push([e.x, e.y, '#ffa040', 2*Math.min(1, e.life||1), 60]);
@@ -1931,11 +1944,12 @@ const R3D = (() => {
     mbMat.uniforms.tCol.value = rtScene.texture; mbMat.uniforms.tDep.value = rtScene.depthTexture;
     mbMat.uniforms.uAmt.value = FX.blur ? 0.5 : 0; mbMat.uniforms.uInv.value.copy(vp).invert(); mbMat.uniforms.uPrev.value.copy(prevVP || vp); prevVP = vp;
     pass(mbMat, rtA);
+    bloom.strength = sg && !dom ? 0.22 : 0.55; bloom.threshold = sg && !dom ? 1.02 : 0.85;
     if(FX.bloom) bloom.render(R, null, rtA, dt/1000, false);
     finMat.uniforms.tCol.value = rtA.texture; finMat.uniforms.lut0.value = lut0; finMat.uniforms.lut1.value = lut1; finMat.uniforms.uMix.value = lutMix; finMat.uniforms.uVig.value = activeDomain ? 0.45 : 0.3;
     pass(finMat, null);
     ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(R.domElement, Math.round(f.ox), Math.round(f.oy), w, h); ctx.restore();
+    ctx.drawImage(R.domElement, Math.round(f.ox), Math.round(f.oy), fw, fh); ctx.restore();
     st.on = true; st.ms += (performance.now() - t0 - st.ms)*0.05;
     return true;
   }
@@ -24572,7 +24586,7 @@ function loopFrame(ts){
 // FPS / ping meter (Settings → FPS METER): frame rate, frame time, graphics mode; online also ping and how you're linked
 function meterText(){
   const fps = Math.max(1, Math.min(240, Math.round(1000/_ftAvg)));
-  let t = `${fps} FPS · ${_ftAvg.toFixed(1)} ms · ${GFX.low ? 'LOW' : 'HIGH'}${GFX.mode==='auto' ? ' (AUTO)' : ''}` + (PFX.on ? ` · FX ${PFX.state.ms.toFixed(1)} ms` : '') + (R3D.on ? ` · 3D ${R3D.state.ms.toFixed(1)} ms` : '');
+  let t = `${fps} FPS · ${_ftAvg.toFixed(1)} ms · ${GFX.low ? 'LOW' : 'HIGH'}${GFX.mode==='auto' ? ' (AUTO)' : ''}` + (PFX.on ? ` · FX ${PFX.state.ms.toFixed(1)} ms` : '') + (R3D.on ? ` · 3D ${R3D.state.ms.toFixed(1)} ms` + (R3D.state.res < 1 ? ` at ${Math.round(R3D.state.res*100)}%` : '') : '');
   if(NET.role==='guest') t += ` · PING ${Math.round(NET.rtt||0)} ms · ` + (NET.host && NET.host.route==='server' ? 'CLOUDFLARE SERVER' : NET.host && NET.host.relay ? 'BACKUP RELAY' : NET.host && NET.host.route==='cf' ? 'CLOUDFLARE' : NET.host && NET.host.route==='turn' ? 'RELAY' : 'DIRECT');
   else if(NET.role==='host' && NET.guest){ const g = NET.guest; t += ` · PING ${g.rtt ? Math.round(g.rtt) + ' ms' : '…'} · ` + (g.route==='server' ? 'CLOUDFLARE SERVER' : g.relay ? 'BACKUP RELAY' : g.route==='cf' ? 'CLOUDFLARE' : g.route==='turn' ? 'RELAY' : 'DIRECT'); }
   return t;

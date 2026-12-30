@@ -69,3 +69,20 @@ The simulation is still untouched.
 - **Fixed:** the ground kept the previous stage's texture after changing stage in 3D.
 
 Revert: `git revert` this commit; the fighters go back to being built from the 2D art.
+
+# Dec 29 (evening): realistic stages
+
+The 3D view no longer uses the painted backgrounds. Each stage is a real 3D place built around the fight's own terrain, so
+where you can stand, and what breaks, is exactly as before.
+
+- **`stage3d/`** (19 MB in all, about 3 to 6 MB per stage, loaded only when needed): photo-scanned surfaces, props and 360-degree
+  skies from **Poly Haven (CC0)**, grass from **ambientCG (CC0)**. Baked by `tools/bake_surfaces.py` and `tools/bake_props.mjs`.
+- **`r3d_stage.js`**: `F[0..6]` holds one layout per stage (surfaces, light, scenery). `surface()` is the shader: scanned colour,
+  normals and roughness, puddles, corner shadows, glass walls, and the 7 nearest lamps.
+- `cls` in each layout decides how deep each piece of terrain is. Floors run the full depth, but only the strip where the
+  fight happens can break.
+- Ground directly between the camera and your fighter dissolves instead of showing a round hole.
+- **Slow computers:** the 3D picture drops in resolution (down to 50%) before the game falls back to 2D. The FPS meter shows it.
+- If the `stage3d/` files are missing, the old painted 3D stage is shown.
+
+Revert: `git revert` this commit.

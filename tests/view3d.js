@@ -8,7 +8,8 @@ const fs = require('fs'), path = require('path'); const { open } = require('./ha
   const types = await pg.evaluate(() => CHARACTERS.map(c => c.type));
   for(let m=0; m<7; m++){ const a = types[(m*4) % types.length], o = types[(m*4 + 9) % types.length];
     await pg.evaluate(([a, o, m]) => window.__liveFight(a, o, {map:m, cpu:true, bots:true}), [a, o, m]);
-    await pg.waitForFunction(() => PEOPLE3D.ok, null, {timeout:20000}).catch(() => {}); await pg.waitForTimeout(2500);
+    await pg.waitForFunction(() => PEOPLE3D.ok, null, {timeout:60000}).catch(() => {}); await pg.waitForFunction(() => STAGE3D.cur.ready || STAGE3D.cur.fail!==undefined, null, {timeout:60000}).catch(() => {}); await pg.waitForTimeout(2500);
+    if(!(await pg.evaluate(m => R3D.state.stage && STAGE3D.cur.map===m && STAGE3D.cur.fail===undefined, m))) bad.push('realistic stage ' + m + ' did not load');
     const s = await pg.evaluate(() => ({on:R3D.on, why:R3D.state.why, ms:R3D.state.ms}));
     if(!(await pg.evaluate(() => PEOPLE3D.ok))) bad.push('3D people not loaded on stage ' + m);
     if(!s.on) bad.push('3D not drawing on stage ' + m + ' ' + s.why);
