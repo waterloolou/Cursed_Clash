@@ -36,7 +36,7 @@
   const TOOLS = [{n:'Null Spear', m:'spear', len:58, reach:22, dmg:6, b:9}, {n:'Cloud Staff', m:'staff', len:70, reach:34, dmg:11, b:15}, {n:'Thousand-Mile Chain', m:'chain', len:52, reach:18, dmg:0, b:0, far:750}];
   const equip = (s, i) => { const t = TOOLS[s.ti = i]; Object.assign(hold(s, [M[t.m]()], {len:t.len, reach:t.reach, dmg:t.dmg, name:t.n, up:0.15}), {t}); s.ab[2] = ['Tool: ' + t.n, 'tools', {}]; }, sta = (s, v) => { s.sta = clamp(s.sta + v, 40, 200); };
   KIT.toji = {noEnergy:1, cost:() => 0, cd:[5, 6.5, 0.35, 4], why:(s, n) => n===4 && s.aim < 100 ? 'Scope charges as you land hits' : null,
-    reset(s){ s.max = 1200; s.hp = 1200; s.sta = 150; s.aim = 0; s.ab = RO.toji[1].map(a => a.slice()); equip(s, 0); }, off:letGo,
+    reset(s){ s.sta = 150; s.aim = 0; s.ab = RO.toji[1].map(a => a.slice()); equip(s, 0); }, off:letGo,
     tick(s){ s.sta = Math.max(40, s.sta - 0.4*DT); s.spd = 0.72 + s.sta*0.0024; s.jmp = 0.85 + s.sta*0.002; s.tag = `Stamina ${Math.round(s.sta)}%`; s.meter = s.sta/200; s.buff = 0; if(s.st==='atk' && s.atk!==s.la){ s.la = s.atk; } },
     dealt(s, f, o, d){ if(o.kind==='strike' && s.tool?.t.far) d *= 0.8; return d; },
     landed(s, f, o, d){ s.aim = Math.min(100, s.aim + d*0.085); if(s.comboHits===3){ sta(s, 12); if(s.ti===0){ f.en = Math.max(0, f.en - 30); for(let k=0;k<4;k++) f.cd[k] += 2.5; note(s, 'Null Spear: energy cancelled'); X().wave(f.b.x, f.b.y + 45, f.b.z, 90, '#ffffff', 0.4); } } },
@@ -107,7 +107,7 @@
 
   // ═══ SHUTTER ═══ 24 frames a second. Four lives, and the last one is the curse he becomes
   RO.naoya = ['wind', [['Projection Dash', 'pdash', {}], ['Frame Barrage', 'barrage', {near:1}], ['24 FPS', 'fps', {}]], ['Last life only', 'palace', {}]];
-  const HUMAN = RO.naoya[1], CURSE = [['Rocket', 'rocket', {}], ['Frame Field', 'field', {}], ['24 FPS', 'fps', {}]], LIFE = 330;
+  const HUMAN = RO.naoya[1], CURSE = [['Rocket', 'rocket', {}], ['Frame Field', 'field', {}], ['24 FPS', 'fps', {}]], LIFE = 300;
   const whiff = s => { note(s, 'He broke his own rule'); freeze(s, 1.4, true); };
   KIT.naoya = {cost:(s, n) => n===4 ? 100 : [0, 12, 40][n-1], cd:[3.8, 4.5, 8, 14], why:(s, n) => n===4 && !s.curse ? 'Only his last life has a domain' : n===3 && s.foe && s.distTo(s.foe) > 520 ? 'Too far away' : null,
     reset(s){ s.max = s.hp = LIFE; s.lives = 4; s.curse = 0; s.ab = HUMAN; s.ult = RO.naoya[2]; s.str = 0; s.fr = 0; s.run = 0; s.pal = 0; if(s.p0){ s.p.root.visible = false; scene().remove(s.p.root); s.p = s.p0; scene().add(s.p.root); s.p.root.visible = true; } }, off(s){ if(s.p1){ scene().remove(s.p1.root); s.p1.dispose(); } if(s.p0) s.p = s.p0; },
