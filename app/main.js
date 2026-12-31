@@ -12,7 +12,7 @@ app.whenReady().then(() => {
   w.webContents.on('will-navigate', (e, url) => { if(!url.startsWith('file:')) e.preventDefault(); });
   w.webContents.on('before-input-event', (e, i) => { if(i.type==='keyDown' && (i.key==='F11' || (i.alt && i.key==='Enter'))){ w.setFullScreen(!w.isFullScreen()); e.preventDefault(); } });
   w.once('ready-to-show', () => { w.maximize(); w.show(); });
-  w.loadFile(path.join(__dirname, 'game', 'city.html'), map ? {query:{map}} : {}).then(async () => {
+  w.loadFile(path.join(__dirname, 'game', bench ? 'city.html' : 'spirit3d.html'), map ? {query:{map}} : {}).then(async () => {
     if(!bench) return; const out = path.join(app.getPath('temp'), 'spirit-clash-speed.json'); let r;
     try{ r = await w.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, 'city.js'), 'utf8')); }catch(e){ r = {error:String(e)}; }
     fs.writeFileSync(out, JSON.stringify(r, null, 1)); app.quit(); });

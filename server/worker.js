@@ -39,7 +39,7 @@ function bye(ws, code, reason){ try{ ws.send('!' + reason); }catch(e){} try{ ws.
 function originOK(req, env){
   const origin = req.headers.get('Origin');
   if(origin === null) return true;                       // not a browser (curl, a health check): nothing to protect here
-  if(origin === 'null') return true;                     // the downloaded game opened from a file
+  if(origin === 'null' || origin === 'file://') return true;   // the downloaded game (2D from a file, or the 3D app)
   if(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
   const allowed = (env.ALLOWED_ORIGINS || 'https://waterloolou.github.io').split(',').map(s => s.trim()).filter(Boolean);
   return allowed.includes(origin);
