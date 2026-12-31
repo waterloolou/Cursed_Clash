@@ -3,7 +3,7 @@
 globalThis.window = globalThis.self = globalThis;
 // the line to the other player outlives a map change, so it is its own small world (net3d.js); the two talk in messages, as the page and its frame did
 globalThis.parent = {postMessage:m => H.Post(JSON.stringify(m))}; window.innerWidth = 1280; window.innerHeight = 720;
-const HOST = {uid:0, els:new Map(), timers:[], raf:[], tid:0, on:{}, dirty:true, t0:0, now:0};
+const HOST = globalThis.HOST = {uid:0, els:new Map(), timers:[], raf:[], tid:0, on:{}, dirty:true, t0:0, now:0};
 { const log = k => (...a) => H.Log(k, a.map(v => v instanceof Error ? v.message + '\n' + v.stack : typeof v==='object' ? JSON.stringify(v) : String(v)).join(' ')); globalThis.console = {log:log('i'), info:log('i'), warn:log('w'), error:log('e'), debug(){}}; }
 globalThis.performance = {now:() => H.Now()};
 globalThis.setTimeout = (fn, ms = 0) => { const id = ++HOST.tid; HOST.timers.push({id, fn, at:H.Now() + ms}); return id; }; globalThis.setInterval = (fn, ms) => { const id = ++HOST.tid; HOST.timers.push({id, fn, at:H.Now() + ms, ev:Math.max(4, ms)}); return id; };
@@ -24,7 +24,7 @@ const bytes64 = s => { const o = new Uint8Array(H.DataSize(s)); H.DataFill(o); r
 const u8 = p => p instanceof Uint8Array ? p : p instanceof ArrayBuffer ? new Uint8Array(p) : ArrayBuffer.isView(p) ? new Uint8Array(p.buffer, p.byteOffset, p.byteLength) : new TextEncoder().encode(String(p));
 globalThis.Blob = class { constructor(parts = [], o = {}){ const L = parts.map(u8), n = L.reduce((a, b) => a + b.length, 0); this.b = new Uint8Array(n); let k = 0; for(const p of L){ this.b.set(p, k); k += p.length; } this.type = o.type || ''; this.size = n; } stream(){ return {b:this.b, pipeThrough(){ const o = new Uint8Array(H.InflateSize(this.b)); H.Inflate(o); return {b:o}; }}; } arrayBuffer(){ return Promise.resolve(this.b.buffer); } };
 globalThis.DecompressionStream = class {}; globalThis.Response = class { constructor(s){ this.s = s; } arrayBuffer(){ return Promise.resolve(this.s.b.buffer); } };
-const blobs = new Map(); globalThis.URL = class { constructor(u){ this.href = String(u); this.search = ''; } static createObjectURL(b){ const u = 'blob:' + ++HOST.uid; blobs.set(u, b); return u; } static revokeObjectURL(u){ blobs.delete(u); } };
+const blobs = new Map(); globalThis.URL = class { constructor(u){ const i = (u = String(u)).indexOf('?'); this.base = i < 0 ? u : u.slice(0, i); this.searchParams = new URLSearchParams(i < 0 ? '' : u.slice(i)); } get search(){ const q = this.searchParams.toString(); return q && '?' + q; } get href(){ return this.base + this.search; } toString(){ return this.href; } static createObjectURL(b){ const u = 'blob:' + ++HOST.uid; blobs.set(u, b); return u; } static revokeObjectURL(u){ blobs.delete(u); } };
 globalThis.crypto = {getRandomValues:a => { for(let i=0;i<a.length;i++) a[i] = Math.random()*2**32; return a; }, randomUUID:() => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random()*16).toString(16))};
 
 // ── events ──

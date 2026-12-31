@@ -1,0 +1,14 @@
+Spirit Clash 3D is a fan-made game.
+
+Made with
+  Godot Engine 4.8, MIT license, https://godotengine.org/license
+  WebRTC add-on for Godot 1.2.0, MIT license, with libdatachannel (MPL 2.0), libjuice (MPL 2.0), usrsctp (BSD), Mbed TLS (Apache 2.0), libsrtp (BSD), plog (MIT)
+  ClearScript 7.5.1, MIT license, and V8, BSD license
+  three.js, MIT license. PeerJS, MIT license
+
+Pictures, models and sound
+  Surfaces, props and skies: Poly Haven (CC0) and ambientCG (CC0)
+  Human body and shapes: MakeHuman (CC0). Fight animations: KayKit Adventurers by Kay Lousberg (CC0)
+  Lettering: Barlow Semi Condensed by Jeremy Tribby, SIL Open Font License 1.1
+
+ThEndNite made the artwork of the 2D game this one grew from: the energy auras, the Null Spear and Banko's pachinko balls.

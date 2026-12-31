@@ -4,3 +4,4 @@ bin/
 obj/
 *.import
 *.uid
+addons/webrtc/

@@ -10,4 +10,4 @@ const UI = (() => {
   return {click(u){ const go = n => { for(const c of n.children){ if(c.uid===u) return c; const q = go(c); if(q) return q; } return null; }, e = go(document.body); if(e) e.click(); }, input(u, v){ const go = n => { for(const c of n.children){ if(c.uid===u) return c; const q = go(c); if(q) return q; } return null; }, e = go(document.body); if(e){ e._v = v; document.activeElement = e; if(e.tagName==='SELECT') HOST.send('change', e); } }, enter(u){ const e = document.activeElement; if(e?.uid===u) HOST.send('keydown', e, {key:'Enter', code:'Enter'}); }, frame(){ screens(); hud(); if((UI.n = (UI.n||0) + 1)%6===0) over(); }};
 })();
 // one turn of the whole game, called by Godot once a frame
-HOST.frame = () => { HOST.pump(); UI.frame(); };
+HOST.frame = () => { const c = typeof GAME3D!=='undefined' && GAME3D.set.cap || 0; if(c!==HOST.cap) H.Cap([0, 60, 30][HOST.cap = c]); HOST.pump(); UI.frame(); };

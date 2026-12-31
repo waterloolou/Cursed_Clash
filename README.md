@@ -22,6 +22,16 @@ That's it. Everything is in that one file.
 - **🎲 Random**: pick the die on the character select screen to get a random fighter (never a banned one).
 - **🧪 Training (solo)** — just you, to test any character against a target that stands still and can't die. Includes the **Training Room**, a flat map with distance markers that only appears in training. Number keys: **1** infinite meters · **2** infinite cursed energy · **3** reset · **4** next fighter · **5** online vs classic combat · **0** hide the bar. Shows your combo damage live. No XP.
 
+## The Godot version (`godot/`)
+
+Spirit Clash 3D in Godot 4.8 (.NET edition). Godot does all the drawing, light, shadows, sound, menus, controls and network links. The fight rules are the same `c3d_*.js` files the page uses, run by V8 inside Godot, so moves, balance and online play are one and the same in both.
+
+- `godot/js/`: `host.js` stands in for the page, `view.js` tells Godot what moved, `ui.js` sends the menus and fight display as data, `line.js` carries the online link.
+- `godot/cs/`: `World.cs` picture, `Hud.cs` and `Screens.cs` display and menus, `Sound.cs` mixer, `Net.cs` sockets and direct links, `Host.cs` what the rules may ask for, `Main.cs` the loop.
+- `godot/shaders/`: every surface, effect and lens.
+- Run it: `sh godot/build.sh`, then open `godot/` in Godot 4.8 .NET. Windows build: `GODOT=/path/to/godot sh godot/build.sh windows OUTDIR`.
+- After changing a sign or poster: `node godot/bake_canvas.js`. Checks: `node godot/tests.js [map]` (rules alone), `GODOT=... node godot/net_test.js` (two copies fight online).
+
 ## Latest: Spirit Clash 3D, a separate download (Dec 31)
 The web game (`index.html`) stays 2D and has no link to the 3D game. The 3D game (`city.html` + `c3d_*.js`) is its own Windows app: `sh app/build.sh OUT` makes `Spirit_Clash_3D_Windows.zip`. Notes and how to undo it: [`changes/dec31-3d.md`](changes/dec31-3d.md), engine notes: [`changes/dec30-city.md`](changes/dec30-city.md).
 
