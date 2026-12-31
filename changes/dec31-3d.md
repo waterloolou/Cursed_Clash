@@ -14,13 +14,25 @@ The 3D game is a separate download with every fighter, map and most features of 
 - Damage is the web game's × 8 because health is about 1000. Long timers (summons, traps, domains) are shorter because a round lasts about 40 seconds.
 - Best of three rounds instead of three lives. In Overtime, the 125% starts in the round that could lose the match.
 - One energy bar pays for everything. An ultimate costs 100 (85 with Maximum Output on), so there is no separate super or domain meter.
-- Fighters with their own weapon keep it when they pick up the Cloud Staff or Null Spear and only gain the effect.
 - Hikaru copying Drake or Judge Orin gets a Spark Strike, because their moves need their own weapons.
 - Demon Kage needs no level.
-- Left out: online play, character bans, spectators, breakable terrain, Tidemaw's Octopus Body.
+- Left out: spoken move names, and accounts (the web game's are switched off too).
 - Progress is saved on the computer, separate from the web game.
 
+## Online
+- `spirit3d.html` is the page the app opens. It holds the connection and shows the game (`city.html`) in a frame, because every map is its own page load.
+- `net3d_link.js` is the web game's own connection code, copied out of `index.html` by `tools/net3d.py`. Set `GAME_SERVER` in `index.html` when the Cloudflare server is live, run that script and build again.
+- `c3d_net.js`: both sides run the fight at 60 fixed steps a second with shared chance. Buttons count 3 to 15 steps later, from the ping. If the sides ever differ, the round restarts. Watchers get every button so far and fast-forward.
+- Rule for new moves: inside a step use `Math.random()` (never a saved copy of it), `W.time` and `s.in`. Never the camera, the real clock or the screen.
+- Both players need the same build. Raise `VERSION` in `c3d_net.js` when the fight changes.
+- `server/worker.js`: the 3D app may connect now (`file://`). Not deployed.
+
+## Breaking
+`CITY3D.breakAt` cuts boxes out of the box that was hit and draws what is left. The ground, and floors with nothing under them, never break. At most 46 things are broken at once; each grows back after 30 seconds, or at the next round.
+
 ## Checks
+`node tests/net3d.js` plays real matches between three pages over a direct link, the backup relay and a copy of the Cloudflare room. `node tests/net3d_same.js` plays the same buttons twice and compares every half second.
+
 `node tests/city.js`: every move of every fighter with and without Maximum Output, copying, items, vows, Nox, clashes, modes, the whole tutorial, and every map. Win rates were measured with the computer playing both sides.
 
 ## Undo

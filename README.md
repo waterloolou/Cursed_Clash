@@ -29,7 +29,9 @@ The web game (`index.html`) stays 2D and has no link to the 3D game. The 3D game
 - **All 23 fighters with their own moves**, passives and ultimates, and two Maximum Output moves each.
 - **Domains, domain clashes, Guard Field, Evasive and Spark Strike rings.**
 - **7 items, feats, vows, levels, achievements, Arcade Ladder, Endless, 2 players on a split screen, tutorial.**
-- **Not in it: online play.** The classic netcode sends the 2D game's state and does not fit this engine.
+- **Online**: host with a code, quick match, spectators, chat, one ban each. Both computers run the same fight and only send buttons (`c3d_net.js`).
+- **Breakable walls, floors and roofs** that grow back after 30 seconds.
+- **Your own keys**, set on the pause screen.
 
 ## Earlier: Spirit Clash in 3D (Dec 29)
 Full notes and how to undo it: [`changes/dec29-3d.md`](changes/dec29-3d.md).
