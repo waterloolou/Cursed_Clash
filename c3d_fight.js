@@ -134,7 +134,7 @@ const FIGHT3D = (() => {
     touch(a, b, r){ const q = this.bones, CP = [[q.head, [q.head[0], q.head[1] + 5, q.head[2]], 8.5], [q.neck, q.hips, 12.5], [q.ulegL, q.llegL, 8], [q.ulegR, q.llegR, 8], [q.llegL, q.footL, 6.5], [q.llegR, q.footR, 6.5]]; let best = null, bd = 0; for(const [c, d, R2] of CP){ const h = segseg(a, b, c, d), g = R2 + r - h.d; if(g > 0 && g > bd){ bd = g; best = h.p; } } return best; }
 
     // ── specials ──
-    cost(n){ return KIT.costMod ? KIT.costMod(this, n, this.cost0(n)) : this.cost0(n); }
+    cost(n){ const c = KIT.costMod ? KIT.costMod(this, n, this.cost0(n)) : this.cost0(n); return this.mo && n===4 ? c*0.85 : c; }   // Maximum Output drains the bar, so it could never sit at a full 100
     cost0(n){ if(this.nox) return [22, 16, 30, 100][n-1]; if(this.mo && n < 3 && KIT.MO[this.type]) return this.K.noEnergy ? 0 : 18; return this.K.cost ? this.K.cost(this, n) : n===4 ? 100 : [18, 24, 30][n-1]; }
     why(n){ const v = KIT.whyMod && KIT.whyMod(this, n); if(v) return v; if(this.nox) return null; if(this.mo && n < 3 && KIT.MO[this.type]) return null; return this.K.why ? this.K.why(this, n) : null; }
     ready(n){ return this.en >= this.cost(n) && this.cd[n-1] <= 0 && !this.why(n); }
