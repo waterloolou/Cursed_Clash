@@ -286,7 +286,9 @@ const PEOPLE3D = (() => {
     for(let c=0;c<3;c++) out.h[c] = (h[a*3+c] + (h[b*3+c]-h[a*3+c])*u)/8000; }
   const pose = () => ({q:CB.map(_q), h:[0,0,0]});
   class Person {
-    constructor(rc){ Object.assign(this, build(rc)); this.rc = rc; this.root = new T.Group(); this.root.add(this.mesh); this.mesh.scale.setScalar(this.scale); this.cur = pose(); this.nxt = pose(); this.clip = null; this.t = 0; this.fade = 1; this.yaw = 0; this.fist = [0.5, 0.5]; this.W = M.bones.map(_q); this.tmp = _q(); }
+    constructor(rc){ Object.assign(this, build(rc)); this.rc = rc; this.root = new T.Group(); this.root.add(this.mesh); this.mesh.scale.setScalar(this.scale); this.cur = pose(); this.nxt = pose(); this.clip = null; this.t = 0; this.fade = 1; this.yaw = 0; this.fist = [0.5, 0.5]; this.W = M.bones.map(_q); this.tmp = _q();
+      // curl: the line the knuckles turn about. thumb: the way a held shaft points. palm: where it sits. All in the hand's own space
+      this.curl = {}; this.thumb = {}; this.palm = {}; for(const s of 'LR'){ const A = this.bones[BI['fingA'+s]].position, d = A.clone().normalize(), c = this.curl[s] = d.clone().cross(this.bones[BI['fingB'+s]].position).normalize(); this.thumb[s] = c.clone().multiplyScalar(s==='L' ? -1 : 1); this.palm[s] = A.clone().multiplyScalar(0.8).addScaledVector(c.clone().cross(d), A.length()*0.28); } }
     // play: clip name, speed in clip-lengths a second, or an exact time (at) when the game drives the motion
     play(clip, dt, {rate, at, loop = true, blend = 0.12, restart} = {}){
       if(this.clip!==clip || restart){ this.from = this.from || pose(); if(this.clip){ this.cur.q.forEach((q, k) => this.from.q[k].copy(q)); this.from.h = this.cur.h.slice(); this.fade = 0; } this.clip = clip; this.t = 0; this.blend = blend; }
@@ -303,7 +305,7 @@ const PEOPLE3D = (() => {
       for(const [s, d, w, bend] of this.aims||[]){ const v = new T.Vector3(...d).normalize(), rest = new T.Vector3(...M.tdir['uarm'+s]), q = new T.Quaternion().setFromUnitVectors(rest, v); const e = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -bend); for(const n of ['uarm','farm','hand']){ const t = q.clone(); if(n!=='uarm' && bend) t.premultiply(e); t.multiply(al[n+s]); W[BI[n+s]].slerp(t, w); } } this.aims = null;
       for(const s of 'LR'){ // the collarbone follows a raised arm a little; fingers curl into a fist
         W[BI['clav'+s]].copy(W[BI.chest]).slerp(W[BI['uarm'+s]].clone().multiply(al['uarm'+s].clone().invert()), 0.18);
-        const f = this.fist[s==='L' ? 0 : 1], ax = new T.Vector3(0, 0, s==='L' ? -1 : 1), h = W[BI['hand'+s]]; const c = a => new T.Quaternion().setFromAxisAngle(ax, a);
+        const f = this.fist[s==='L' ? 0 : 1], ax = this.curl[s], h = W[BI['hand'+s]]; const c = a => new T.Quaternion().setFromAxisAngle(ax, a);
         W[BI['fingA'+s]].copy(h).multiply(c(f*1.35)); W[BI['fingB'+s]].copy(h).multiply(c(f*2.9)); W[BI['thumb'+s]].copy(h).multiply(c(f*0.7)); }
       const inv = this.tmp; M.bones.forEach((b, i) => { const p = M.parent[i]; if(p < 0) this.bones[i].quaternion.copy(W[i]); else this.bones[i].quaternion.copy(inv.copy(W[p]).invert()).multiply(W[i]); });
       const hip = this.bones[0], h = this.cur.h; hip.position.set(h[0]*this.hipY, this.hipY*(1 + h[1]), h[2]*this.hipY);

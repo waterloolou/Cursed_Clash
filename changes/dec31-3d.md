@@ -30,6 +30,16 @@ The 3D game is a separate download with every fighter, map and most features of 
 ## Breaking
 `CITY3D.breakAt` cuts boxes out of the box that was hit and draws what is left. The ground, and floors with nothing under them, never break. At most 46 things are broken at once; each grows back after 30 seconds, or at the next round.
 
+## Weapons
+- `c3d_arms.js` is the one place for held weapons: the models and their shared steel, wrap and brass, how each kind is held and swung (blade, heavy, pole, whip), the edge, the chain and the trail.
+- Armed fighters used to carry two weapons and box around the big one. The small one built into the model is gone in the 3D game (`CAST3D.bare`), and every hand strike is now a weapon strike. Kicks are still kicks.
+- A strike that used to be a left-hand punch gets 35% of the weapon's bonus damage, so an armed chain is not worth far more than before.
+- The left palm is placed on the shaft and slides along it when the arm is too short. It can still drift for a moment in the fastest wind-ups.
+- Fingers curled about the wrong line for everyone, so fists stayed half open. The line now comes from the hand's own bones (`r3d_people.js`, also used by the web game's 3D fighters).
+- Thin trails could turn into a white ball of light: a brightness power of a negative number in the ribbon shader. Fixed in `c3d_fx.js`, for lightning and beams too.
+- Health re-measured with the computer on both sides: Toji slot 1045, Yuta slot 1070, Higuruma slot 1240.
+- `VERSION` is `3d-3`: older downloads cannot join newer ones.
+
 ## Checks
 `node tests/net3d.js` plays real matches between three pages over a direct link, the backup relay and a copy of the Cloudflare room. `node tests/net3d_same.js` plays the same buttons twice and compares every half second.
 
@@ -39,3 +49,4 @@ The 3D game is a separate download with every fighter, map and most features of 
 - Whole game: delete `c3d_*.js`, `city.html`, `app/`, `tests/city.js` and its line in `tests/run-all.js`.
 - Put the 3D button back in the web game: add `<button class="hm-it" id="btnCity" onclick="location.href='city.html'">3D CITY</button>` above `btnLocal` in `index.html`.
 - Just the new systems: remove `c3d_extra.js` from `city.html` and restore `c3d_game.js` from commit 965933f.
+- Just the weapons: revert the commit "One system for every weapon in the 3D game".
