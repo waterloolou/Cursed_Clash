@@ -22,12 +22,14 @@ That's it. Everything is in that one file.
 - **🎲 Random**: pick the die on the character select screen to get a random fighter (never a banned one).
 - **🧪 Training (solo)** — just you, to test any character against a target that stands still and can't die. Includes the **Training Room**, a flat map with distance markers that only appears in training. Number keys: **1** infinite meters · **2** infinite cursed energy · **3** reset · **4** next fighter · **5** online vs classic combat · **0** hide the bar. Shows your combo damage live. No XP.
 
-## Latest: 3D City (Dec 30)
-Full notes and how to undo it: [`changes/dec30-city.md`](changes/dec30-city.md).
-- **Main menu → 3D CITY**: a new way to fight, separate from the classic game. You move freely in every direction, including up and down.
-- **A real city**: 16 blocks of streets, shops, towers, a park, a building site, a parking garage with ramps, a raised railway and an underground station. Every wall, stair, car and roof is solid.
-- **Combat**: punch and kick strings you can mix, heavies, launchers, air attacks, throws, block, parry, dodge and roll. A hit counts only when the fist or foot really touches.
-- **All 23 fighters**, each with 3 specials and an ultimate. Drake, Goro, Banko, Judge Orin, Shutter and Ledger play by their real rules; the rest are simplified for now. Best of three against the CPU (Easy / Normal / Hard), or Practice. Not online yet.
+## Latest: Spirit Clash 3D, a separate download (Dec 31)
+The web game (`index.html`) stays 2D and has no link to the 3D game. The 3D game (`city.html` + `c3d_*.js`) is its own Windows app: `sh app/build.sh OUT` makes `Spirit_Clash_3D_Windows.zip`. Notes and how to undo it: [`changes/dec31-3d.md`](changes/dec31-3d.md), engine notes: [`changes/dec30-city.md`](changes/dec30-city.md).
+
+- **All 7 classic maps plus the city**, rebuilt as full 3D places with their hazards.
+- **All 23 fighters with their own moves**, passives and ultimates, and two Maximum Output moves each.
+- **Domains, domain clashes, Guard Field, Evasive and Spark Strike rings.**
+- **7 items, feats, vows, levels, achievements, Arcade Ladder, Endless, 2 players on a split screen, tutorial.**
+- **Not in it: online play.** The classic netcode sends the 2D game's state and does not fit this engine.
 
 ## Earlier: Spirit Clash in 3D (Dec 29)
 Full notes and how to undo it: [`changes/dec29-3d.md`](changes/dec29-3d.md).
