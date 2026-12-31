@@ -1,0 +1,5 @@
+shader_type spatial;
+render_mode unshaded, shadows_disabled, fog_disabled, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform;
+const float U = 44.6; varying vec2 vUv; varying vec4 vC;
+void vertex(){ vec4 a = vec4(MODEL_MATRIX[0][0], MODEL_MATRIX[1][0], MODEL_MATRIX[2][0], MODEL_MATRIX[3][0]), b = vec4(MODEL_MATRIX[0][1], MODEL_MATRIX[1][1], MODEL_MATRIX[2][1], MODEL_MATRIX[3][1]), c = vec4(MODEL_MATRIX[0][2], MODEL_MATRIX[1][2], MODEL_MATRIX[2][2], MODEL_MATRIX[3][2]); vUv = VERTEX.xy; vC = c; vec3 p = (VIEW_MATRIX*vec4(a.xyz/U, 1.)).xyz, d = (VIEW_MATRIX*vec4(b.xyz/U, 0.)).xyz; vec3 e = p - d; vec2 s = p.xy/max(-p.z, .02) - e.xy/max(-e.z, .02); float l = length(s); s = l > 1e-5 ? s/l : vec2(0., 1.); vec2 n = vec2(-s.y, s.x); vec3 q = mix(e, p, VERTEX.y*.5 + .5); float w = max(a.w/U, -q.z*.0011); q.xy += n*VERTEX.x*w + s*VERTEX.y*w; VERTEX = q; NORMAL = vec3(0., 0., 1.); }
+void fragment(){ float x = 1. - abs(vUv.x), y = smoothstep(-1., .5, vUv.y)*smoothstep(1., .85, vUv.y), k = max(x, 0.)*max(x, 0.)*y; ALBEDO = (vC.rgb + vec3(.6)*pow(max(x, 0.), 6.)*max(vC.r, max(vC.g, vC.b))*.4)*k*vC.w; ALPHA = 1.; }

@@ -311,6 +311,6 @@ const STAGE3D = (() => {
   // how far a line from (x, y, z) stays free, up to max
   function clear3(x, y, z, d, max){ if(!cur.ready || !cur.S.live) return max; const S = cur.S; S.solid ||= solids(S); for(let q=30;q<=max;q+=8) if(hit(x + d[0]*q, y + d[1]*q, z + d[2]*q, Math.min(13, 1 + q*0.09))) return q - 8; return max; }
   function show(v){ if(cur.S) for(const o of cur.S.g.children) if(!cur.meshes.includes(o)) o.visible = v; if(cur.skyMesh) cur.skyMesh.visible = v; }
-  const kit = {Builder, surface, lampy, many, building, trees, train, surfaces, sky, rng, col, U, NL, M, SUNU, box1, city(on){ CITY = on; }};
+  const kit = {Builder, surface, lampy, many, building, trees, train, surfaces, sky, rng, col, U, NL, M, SUNU, box1, signs, pack:load, city(on){ CITY = on; }};
   return {kit, init(c){ T = THREE; C = c; }, frame, clear:clear3, hit, show, F, cur, U};
 })();
