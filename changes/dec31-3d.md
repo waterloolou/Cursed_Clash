@@ -40,6 +40,16 @@ The 3D game is a separate download with every fighter, map and most features of 
 - Health re-measured with the computer on both sides: Toji slot 1045, Yuta slot 1070, Higuruma slot 1240.
 - `VERSION` is `3d-3`: older downloads cannot join newer ones.
 
+## Impact frames, stamina, usable maps, creatures, Wave mode
+- **Hits touch the body.** `skin()` in `c3d_fight.js` moves about 2,000 points of the drawn body with its bones; a fist, foot, blade, shot or beam has to reach one. Old capsules are only the quick first look. Attacks that never really touched were given a closer step-in, and shins count for kicks. Blasts, throws and close-up grabs still go by distance.
+- **Impact frames** are a pass in `c3d_view.js` (`inked`): heavy hits, knockouts, parries, guard breaks, Spark Strikes. At most one set in 0.7 s (1.6 s in Wave mode), and there is an off switch on the pause screen.
+- **Stamina** (`wind`): sprinting near a foe, dodges, heavies, leaps, wall runs, blocking. Empty means none of those until a third is back.
+- **`c3d_things.js`**: crates, drums, gas bottles, cones, suitcases, urns, speakers, drinks machines, steam grates. Same places every round, worked out from the map.
+- **`c3d_beasts.js`** sculpts creatures from soft shapes; **`c3d_bestiary.js`** holds the 31 designs. Every summon has its own body and can be destroyed by hitting it.
+- **`c3d_wave.js`**: ten enemy kinds, three bosses (every fifth wave). They are Fighters with another body, kept in `W.mob`; `W.f[1]` is the one you are looking at.
+- Health re-measured after the stricter hits; see `KIT.HP`.
+- `VERSION` is `3d-4`.
+
 ## Checks
 `node tests/net3d.js` plays real matches between three pages over a direct link, the backup relay and a copy of the Cloudflare room. `node tests/net3d_same.js` plays the same buttons twice and compares every half second.
 
@@ -50,3 +60,4 @@ The 3D game is a separate download with every fighter, map and most features of 
 - Put the 3D button back in the web game: add `<button class="hm-it" id="btnCity" onclick="location.href='city.html'">3D CITY</button>` above `btnLocal` in `index.html`.
 - Just the new systems: remove `c3d_extra.js` from `city.html` and restore `c3d_game.js` from commit 965933f.
 - Just the weapons: revert the commit "One system for every weapon in the 3D game".
+- Wave mode and the rest of this batch: revert the commit "Wave mode, impact frames, stamina, usable maps and real-body hits".

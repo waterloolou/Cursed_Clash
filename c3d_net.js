@@ -3,7 +3,7 @@
 // Your buttons count a few steps later (the delay hides the trip); a step waits until both sides' buttons are here. Someone who joins late gets every button so far
 // and fast-forwards. Both sides compare notes twice a second; if they ever differ the round starts again.
 const NET3D = (() => {
-  const $ = i => document.getElementById(i), F = FIGHT3D, W = F.W, X = EXTRA3D, DT = 1/60, TY = Object.keys(F.RO), VERSION = '3d-3', N = {on:false, role:'none', code:'', peers:{}, L:null, side:0, status:'', chat:[]}; let G = null;
+  const $ = i => document.getElementById(i), F = FIGHT3D, W = F.W, X = EXTRA3D, DT = 1/60, TY = Object.keys(F.RO), VERSION = '3d-4', N = {on:false, role:'none', code:'', peers:{}, L:null, side:0, status:'', chat:[]}; let G = null;
   const post = m => { if(parent!==window) parent.postMessage(m, '*'); }, send = (m, id) => post({c:'send', m, id}), esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])), int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v)||0)), text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').slice(0, n);
   // ── buttons ⇄ numbers ── whole numbers only, cleaned the same way on both sides, so a bad or hostile message can't do more than press buttons
   const FL = ['block', 'jumpH', 'jumpK', 'abK', 'sprint', 'lock', 'dodge', 'jump', 'grab', 'item', 'nox', 'mo', 'gf', 'web'], KEY = [0, 'W', 'A', 'S', 'D'];

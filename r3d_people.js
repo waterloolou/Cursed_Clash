@@ -315,5 +315,5 @@ const PEOPLE3D = (() => {
     hand(s, out){ return out.setFromMatrixPosition(this.bones[BI['fingA'+s]].matrixWorld); }
     dispose(){ this.mesh.geometry.dispose(); this.mesh.skeleton.dispose(); }
   }
-  return {load, build, Person, K, U, REAL, BI, CB, sample, pose, get ok(){ return !!B; }, M};
+  return {load, build, Person, K, U, REAL, BI, CB, sample, pose, get ok(){ return !!B; }, M, realMat};
 })();

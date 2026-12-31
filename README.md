@@ -29,6 +29,10 @@ The web game (`index.html`) stays 2D and has no link to the 3D game. The 3D game
 - **All 23 fighters with their own moves**, passives and ultimates, and two Maximum Output moves each.
 - **Domains, domain clashes, Guard Field, Evasive and Spark Strike rings.**
 - **7 items, feats, vows, levels, achievements, Arcade Ladder, Endless, 2 players on a split screen, tutorial.**
+- **Wave mode:** ten kinds of spirit and three bosses, each sculpted, animated and dangerous in its own way. Every fifth wave is a boss.
+- **Hits land on the real body**, not a box round it. **Impact frames** on the big ones (off switch in the pause screen). **Stamina** for sprints, dodges, heavies and leaps.
+- **Use the map:** lift, throw or kick crates, drums, gas bottles and more, hit drinks machines for cans, ride steam grates.
+- **Every summon has its own creature**, and you can destroy it by hitting it.
 - **Online**: host with a code, quick match, spectators, chat, one ban each. Both computers run the same fight and only send buttons (`c3d_net.js`).
 - **Breakable walls, floors and roofs** that grow back after 30 seconds.
 - **Your own keys**, set on the pause screen.
