@@ -6,7 +6,7 @@ uniform sampler2DArray diff : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2DArray nor : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray arm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D uSign : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float uTile[16]; uniform vec4 uTint[16]; uniform vec4 uRM[16];
+uniform float uTile[16]; uniform vec4 uTint[16]; uniform vec4 uRM[16]; uniform int uKind[16]; uniform float wet = 0.;
 varying vec3 vSW; varying vec3 vSN; varying float vL;
 void vertex(){ vSW = (MODEL_MATRIX*vec4(VERTEX, 1.)).xyz*U; vSN = NORMAL; vL = UV.x; }
 void fragment(){ vec3 cam_u = CAMERA_POSITION_WORLD*U;
@@ -36,5 +36,8 @@ void fragment(){ vec3 cam_u = CAMERA_POSITION_WORLD*U;
     sD = mix(vec3(.09,.1,.11), vec3(.012,.02,.026), glassy); sA = vec3(1., mix(.45, .035, glassy), mix(1., 0., glassy)); pane = (vec3(r, h2(id*1.7), .5) - .5)*.05*glassy; litW = glassy*step(1. - sR.w, h2(id*2.3 + 1.))*(.5 + .5*fb(f*5. + id)); }
   ALBEDO = sD; ROUGHNESS = clamp(sA.g*sR.x, .03, 1.); METALLIC = sR.y >= 0. ? sR.y : sA.b; if((sR.z > .5 && sR.z < 1.5) || facade > .5) METALLIC = sA.b;
   vec3 tn = textureGrad(nor, vec3(uv, lf), gx, gy).xyz*2. - 1.; tn.xy *= (sR.z > .5 && sR.z < 1.5 ? 0. : 1. - facade); vec3 tx = top ? vec3(1.,0.,0.) : side ? vec3(0.,0.,-sign(gn.x)) : vec3(sign(gn.z),0.,0.), ty = top ? vec3(0.,0.,-1.) : vec3(0.,1.,0.);
+  // rain that has mostly dried: damp patches, and puddles lying in the low spots
+  float sk = sky_at(vSW + gn*14.); if(wet > 0. && gn.y > .7 && uKind[ly]==1){ float lie = fb(vSW.xz/380.)*.68 + fb(vSW.xz/90. + 7.)*.34 - sA.g*.05, op = smoothstep(.35, .7, sk), pud = smoothstep(.60 - .11*wet, .625 - .11*wet, lie)*op, damp = smoothstep(.47 - .2*wet, .6 - .1*wet, lie)*op; ALBEDO *= mix(1., .5, damp); ROUGHNESS = mix(mix(ROUGHNESS, ROUGHNESS*.55, damp), .03, pud); tn = mix(tn, vec3(0., 0., 1.), pud*.97); SPECULAR = .5; }
+  if(uKind[ly]==2){ float pa = n2(vSW.xz/85.), pb = fb(vSW.xz/23.), pc = fb(vSW.xz/700.); ALBEDO = mix(vec3(.035, .062, .016), vec3(.07, .092, .026), pa*.45 + pb*.35 + pc*.3)*(.7 + .6*n2(vSW.xz*.45)); ROUGHNESS = 1.; }
   vec3 wn = normalize(tx*tn.x + ty*tn.y + gn*max(tn.z, .2) + pane); NORMAL = normalize((VIEW_MATRIX*vec4(wn, 0.)).xyz)*(FRONT_FACING ? 1. : -1.);
-  EMISSION = vec3(1., .72, .42)*litW*.9 + room; AO = sA.r*sky_at(vSW + gn*14.); AO_LIGHT_AFFECT = 0.; }
+  EMISSION = vec3(1., .72, .42)*litW*.9 + room; AO = sA.r*sk; AO_LIGHT_AFFECT = 0.; }
